@@ -1,0 +1,93 @@
+<?php
+// app/views/auth/login.php — trang đăng nhập (layout riêng, không có sidebar)
+require_once __DIR__ . '/../partials/icons.php';
+$lang = current_lang();
+$demoAccounts = [
+    ['username' => 'admin', 'role' => 'admin', 'color' => '#d92d20'],
+    ['username' => 'manager', 'role' => 'manager', 'color' => '#f5b301'],
+    ['username' => 'cashier', 'role' => 'cashier', 'color' => '#0a84ff'],
+];
+$storeName = (string)env_get('APP_STORE_NAME', 'KGC POS LAB');
+?>
+<!doctype html>
+<html lang="<?= e($lang) ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e(t('auth.title')) ?> · <?= e($storeName) ?></title>
+<meta name="theme-color" content="#0A84FF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= asset('css/pos.css') ?>">
+</head>
+<body>
+<div class="auth-wrap">
+  <section class="auth-brand">
+    <div>
+      <div class="brand" style="padding:0 0 40px">
+        <div class="brand-logo">POS</div>
+        <div>
+          <div class="brand-name" style="color:#fff"><?= e($storeName) ?></div>
+          <div class="brand-sub" style="color:#9fc4ff"><?= e(t('app.tagline')) ?></div>
+        </div>
+      </div>
+      <h1><?= e(t('auth.hero_title')) ?></h1>
+      <p class="mt-2"><?= e(t('auth.hero_desc')) ?></p>
+      <div class="auth-features">
+        <div class="auth-feature"><span class="ic"><?= icon('receipt') ?></span><span><?= e(t('auth.feature_1')) ?></span></div>
+        <div class="auth-feature"><span class="ic"><?= icon('users') ?></span><span><?= e(t('auth.feature_2')) ?></span></div>
+        <div class="auth-feature"><span class="ic"><?= icon('lock') ?></span><span><?= e(t('auth.feature_3')) ?></span></div>
+      </div>
+    </div>
+    <div class="tiny" style="opacity:.75;margin-top:32px">
+      <?= e($storeName) ?> · <?= e(t('app.school')) ?> · PHP 8 / MySQL · Apache (AApanel)
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="row between center-y mb-1">
+        <h1 style="font-size:22px"><?= e(t('auth.title')) ?></h1>
+        <a class="btn btn-ghost btn-sm" href="<?= url('/lang/' . ($lang === 'vi' ? 'en' : 'vi')) ?>"><?= icon('globe') ?> <?= $lang === 'vi' ? 'EN' : 'VI' ?></a>
+      </div>
+      <p class="desc"><?= e(t('auth.subtitle')) ?></p>
+
+      <?php foreach (flashes() as $f): ?>
+        <div class="alert <?= e($f['type']) ?> mb-2"><?= icon($f['type'] === 'success' ? 'check' : ($f['type'] === 'error' ? 'alert' : 'info')) ?><div><?= e($f['message']) ?></div></div>
+      <?php endforeach; ?>
+
+      <form method="post" action="<?= url('/login') ?>" class="stack" data-once>
+        <?= csrf_field() ?>
+        <div class="field">
+          <label for="username"><?= e(t('auth.username')) ?></label>
+          <input class="input" id="username" name="username" value="<?= e(old('username')) ?>" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password"><?= e(t('auth.password')) ?></label>
+          <div style="position:relative">
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required style="padding-right:48px">
+            <button type="button" class="btn btn-ghost btn-icon" style="position:absolute;right:2px;top:2px;min-height:40px" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password'"><?= icon('search') ?></button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit"><?= e(t('auth.login')) ?></button>
+      </form>
+
+      <div class="demo-accounts">
+        <div class="tiny muted strong" style="margin-top:8px"><?= e(t('auth.demo_accounts')) ?> — <?= e(t('auth.demo_hint')) ?></div>
+        <?php foreach ($demoAccounts as $acc): ?>
+          <button type="button" class="demo-account" onclick="document.getElementById('username').value='<?= e($acc['username']) ?>';document.getElementById('password').value='Abc@12345';document.getElementById('password').focus();">
+            <span class="role-dot" style="background:<?= e($acc['color']) ?>"></span>
+            <span class="grow"><b class="mono"><?= e($acc['username']) ?></b> · <?= e(role_label($acc['role'])) ?></span>
+            <span class="tiny muted mono">Abc@12345</span>
+          </button>
+        <?php endforeach; ?>
+      </div>
+
+      <p class="tiny muted mt-3"><?= e(t('app.demo_banner')) ?></p>
+    </div>
+  </section>
+</div>
+<script src="<?= asset('js/app.js') ?>"></script>
+</body>
+</html>
