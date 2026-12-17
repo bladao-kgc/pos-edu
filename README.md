@@ -87,12 +87,13 @@ public/       index.php, assets/css, assets/js (document root)
 - Trước mỗi buổi: đăng nhập `admin` → **Quản trị hệ thống → Đặt lại dữ liệu mẫu**.
 - Bài thực hành gợi ý có trong trang **Hướng dẫn thực hành** của ứng dụng.
 
-## 7. Bản triển khai thực tế (demo nội bộ)
+## 7. Bản triển khai thực tế (demo)
 
 - Mã nguồn: <https://github.com/bladao-kgc/pos-edu>
+- Tên miền chính: **<https://posedu.giamsataiot.io.vn>** (site đã tạo trong aaPanel, HTTPS dùng chứng chỉ Cloudflare Origin wildcard `*.giamsataiot.io.vn`; cần bản ghi DNS `A` cho `posedu` trỏ về máy chủ qua Cloudflare proxy)
 - Địa chỉ (mạng nội bộ): **<http://192.168.1.40:8090>**
 - Máy chủ aaPanel: Nginx + PHP 8.4 + MariaDB 10.11, thư mục `/www/wwwroot/pos-edu`
 - Cấu hình: `/www/wwwroot/pos-edu/.env` (`POS_DB_DRIVER=mysql`, CSDL `pos_edu`, user `pos_edu`)
-- Nginx vhost: `/www/server/panel/vhost/nginx/pos-edu.conf` (cổng 8090, document root trỏ vào `public/`)
+- Nginx vhost: `/www/server/panel/vhost/nginx/posedu.giamsataiot.io.vn.conf` (site aaPanel, cổng 80 → chuyển hướng 443, document root trỏ vào `public/`) và `/www/server/panel/vhost/nginx/pos-edu.conf` (cổng 8090 nội bộ)
 - Cập nhật mã nguồn: `git pull` trong `/www/wwwroot/pos-edu` rồi `chown -R www:www /www/wwwroot/pos-edu`.
 - Sau khi cập nhật cấu trúc CSDL: `sudo -u www /www/server/php/84/bin/php database/install.php --fresh` (xoá và nạp lại dữ liệu mẫu).
