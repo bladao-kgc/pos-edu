@@ -98,15 +98,7 @@ final class AdminController
         $pdo = Database::pdo();
         $driver = Database::driver();
         $tables = ['sale_items', 'sales', 'shifts', 'recipe', 'modifiers', 'menu_items', 'categories', 'ingredients', 'dining_tables', 'areas', 'customers', 'users'];
-        if ($driver === 'mysql') $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-        if ($driver === 'sqlite') $pdo->exec('PRAGMA foreign_keys = OFF');
-        foreach ($tables as $t) $pdo->exec("DELETE FROM $t");
-        if ($driver === 'sqlite') {
-            $hasSeq = (bool)$pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")->fetchColumn();
-            if ($hasSeq) $pdo->exec("DELETE FROM sqlite_sequence WHERE name IN ('" . implode("','", $tables) . "')");
-        }
-        if ($driver === 'sqlite') $pdo->exec('PRAGMA foreign_keys = ON');
-        if ($driver === 'mysql') $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        reset_tables_for_seed($tables);
         $seed = require dirname(__DIR__, 3) . '/database/seed.php';
         $seed($pdo);
         Auth::logout();

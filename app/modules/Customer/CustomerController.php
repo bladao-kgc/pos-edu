@@ -74,7 +74,7 @@ final class CustomerController
     {
         csrf_check();
         $delta = (int)input('delta', 0);
-        Database::pdo()->prepare('UPDATE customers SET loyalty_points = MAX(0, loyalty_points + ?) WHERE customer_id = ?')->execute([$delta, (int)$id]);
+        Database::pdo()->prepare('UPDATE customers SET loyalty_points = CASE WHEN loyalty_points + ? < 0 THEN 0 ELSE loyalty_points + ? END WHERE customer_id = ?')->execute([$delta, $delta, (int)$id]);
         flash('success', 'Đã điều chỉnh điểm tích luỹ.');
         redirect('/customers/' . (int)$id);
     }

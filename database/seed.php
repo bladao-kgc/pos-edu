@@ -155,23 +155,33 @@ return function (PDO $pdo): void {
     $saleSt = $pdo->prepare('INSERT INTO sales (bill_no, transaction_no, sale_type, table_id, customer_id, user_id, shift_id, terminal_no, guests, subtotal, discount_pct, discount_amt, vat_amt, service_amt, total_amount, deposit_amt, payment_type, status, created_at, paid_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     $itemSt = $pdo->prepare('INSERT INTO sale_items (sale_id, item_id, quantity, unit_price, modifier_note, created_at) VALUES (?,?,?,?,?,?)');
 
+    // [bill, bàn (mã), khách (tên), người bán, số khách, món, chiết khấu %, hình thức]
     $samples = [
-        // [bill, bàn, khách, người bán, số khách, món, chiết khấu %, hình thức]
-        ['P250001', 1, 1, $cashierId, 2, [['KV01', 2], ['MC04', 1], ['DU01', 2]], 0, 'cash'],
-        ['P250002', 2, 2, $cashier2Id, 4, [['MC01', 1], ['DU04', 4], ['TM03', 1]], 10, 'card_domestic'],
-        ['P250003', 3, 3, $managerId, 2, [['MC02', 1], ['DU02', 2]], 0, 'card_intl'],
-        ['P250004', 4, 4, $adminId, 3, [['CB01', 1], ['RU02', 2]], 5, 'transfer'],
-        ['P250005', 5, 5, $cashierId, 1, [['MC06', 1], ['DU05', 1]], 0, 'cash'],
+        ['P250001', 'A01', 'Nguyễn Hoàng Nam', $cashierId, 2, [['KV01', 2], ['MC04', 1], ['DU01', 2]], 0, 'cash'],
+        ['P250002', 'A02', 'Trần Thị Lan', $cashier2Id, 4, [['MC01', 1], ['DU04', 4], ['TM03', 1]], 10, 'card_domestic'],
+        ['P250003', 'A03', 'Công ty Du lịch An Giang Tour', $managerId, 2, [['MC02', 1], ['DU02', 2]], 0, 'card_intl'],
+        ['P250004', 'A04', 'David Miller', $adminId, 3, [['CB01', 1], ['RU02', 2]], 5, 'transfer'],
+        ['P250005', 'A05', 'Phạm Thu Hà', $cashierId, 1, [['MC06', 1], ['DU05', 1]], 0, 'cash'],
     ];
+    // Tra cứu theo mã/tên để không phụ thuộc ID cố định (MySQL AUTO_INCREMENT có thể tăng dần qua các lần reset).
+    $tableByCode = $pdo->prepare('SELECT table_id FROM dining_tables WHERE table_code = ?');
+    $custIdByName = $pdo->prepare('SELECT customer_id FROM customers WHERE name = ?');
     $base = strtotime('-1 day 12:00');
     foreach ($samples as $idx => $s) {
-        [$bill, $table, $custId, $userId, $guests, $lines, $dpct, $pay] = $s;
+        [$bill, $tableCode, $custName, $userId, $guests, $lines, $dpct, $pay] = $s;
+        $tableByCode->execute([$tableCode]);
+        $table = (int)$tableByCode->fetchColumn();
+        $custIdByName->execute([$custName]);
+        $custId = (int)$custIdByName->fetchColumn();
         $subtotal = 0;
         $details = [];
         foreach ($lines as [$code, $qty]) {
             $idOf->execute([$code]);
             $itemId = (int)$idOf->fetchColumn();
-            $price = (int)$pdo->query("SELECT price FROM menu_items WHERE item_id = $itemId")->fetchColumn();
+            if (!$itemId) continue;
+            $priceSt = $pdo->prepare('SELECT price FROM menu_items WHERE item_id = ?');
+            $priceSt->execute([$itemId]);
+            $price = (int)$priceSt->fetchColumn();
             $details[] = [$itemId, $qty, $price];
             $subtotal += $price * $qty;
         }

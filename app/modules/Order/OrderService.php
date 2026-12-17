@@ -215,11 +215,12 @@ final class OrderService
             $qtyByItem[(int)$row['item_id']] = ($qtyByItem[(int)$row['item_id']] ?? 0) + (float)$row['quantity'];
         }
         $rec = $pdo->prepare('SELECT ingredient_id, qty FROM recipe WHERE item_id = ?');
-        $upd = $pdo->prepare('UPDATE ingredients SET stock_qty = MAX(0, stock_qty - ?) WHERE ingredient_id = ?');
+        $upd = $pdo->prepare('UPDATE ingredients SET stock_qty = CASE WHEN stock_qty - ? < 0 THEN 0 ELSE stock_qty - ? END WHERE ingredient_id = ?');
         foreach ($qtyByItem as $itemId => $qty) {
             $rec->execute([$itemId]);
             foreach ($rec->fetchAll() as $r) {
-                $upd->execute([(float)$r['qty'] * $qty, (int)$r['ingredient_id']]);
+                $used = (float)$r['qty'] * $qty;
+                $upd->execute([$used, $used, (int)$r['ingredient_id']]);
             }
         }
     }

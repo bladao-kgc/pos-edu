@@ -157,19 +157,19 @@ final class ReportController
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
         if ($type === 'sales') {
-            fputcsv($out, ['So bill', 'Thoi gian', 'Ban', 'Nhan vien', 'Khach hang', 'Tam tinh', 'Chiet khau', 'VAT', 'Tong tien', 'Hinh thuc', 'Trang thai'], ';');
+            fputcsv($out, ['So bill', 'Thoi gian', 'Ban', 'Nhan vien', 'Khach hang', 'Tam tinh', 'Chiet khau', 'VAT', 'Tong tien', 'Hinh thuc', 'Trang thai'], ';', '"', '');
             $st = $pdo->prepare("SELECT s.bill_no, s.paid_at, t.table_code, u.full_name, c.name, s.subtotal, s.discount_amt, s.vat_amt, s.total_amount + s.deposit_amt, s.payment_type, s.status
                 FROM sales s JOIN users u ON u.user_id = s.user_id LEFT JOIN dining_tables t ON t.table_id = s.table_id LEFT JOIN customers c ON c.customer_id = s.customer_id
                 WHERE DATE(s.created_at) BETWEEN ? AND ? ORDER BY s.created_at DESC");
             $st->execute([$from, $to]);
-            foreach ($st->fetchAll() as $r) fputcsv($out, array_values($r), ';');
+            foreach ($st->fetchAll() as $r) fputcsv($out, array_values($r), ';', '"', '');
         } else {
-            fputcsv($out, ['Hang muc', 'So luong', 'Doanh thu'], ';');
+            fputcsv($out, ['Hang muc', 'So luong', 'Doanh thu'], ';', '"', '');
             $st = $pdo->prepare("SELECT m.name_vi, SUM(si.quantity), SUM(si.quantity * si.unit_price)
                 FROM sale_items si JOIN sales s ON s.sale_id = si.sale_id AND s.status = 'paid' JOIN menu_items m ON m.item_id = si.item_id
                 WHERE DATE(s.paid_at) BETWEEN ? AND ? GROUP BY m.item_id ORDER BY 3 DESC");
             $st->execute([$from, $to]);
-            foreach ($st->fetchAll(\PDO::FETCH_NUM) as $r) fputcsv($out, $r, ';');
+            foreach ($st->fetchAll(\PDO::FETCH_NUM) as $r) fputcsv($out, $r, ';', '"', '');
         }
         fclose($out);
         exit;

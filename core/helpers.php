@@ -154,6 +154,32 @@ function layout(string $name, array $data = [], string $layoutName = 'layouts/ap
     require dirname(__DIR__) . '/app/views/' . $layoutName . '.php';
 }
 
+/** Xoá toàn bộ dữ liệu các bảng nghiệp vụ và đưa bộ đếm ID về 1 (dùng cho cài đặt --fresh / đặt lại dữ liệu mẫu). */
+function reset_tables_for_seed(array $tables): void
+{
+    $pdo = db();
+    $driver = Database::driver();
+    if ($driver === 'mysql') {
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($tables as $t) {
+            $pdo->exec("DELETE FROM $t");
+            // MariaDB/MySQL không tự đặt lại AUTO_INCREMENT khi DELETE → đặt lại để ID mẫu luôn bắt đầu từ 1.
+            try {
+                $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
+            } catch (\Throwable $e) {
+                // bỏ qua nếu bảng không cho phép đặt lại
+            }
+        }
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        return;
+    }
+    $pdo->exec('PRAGMA foreign_keys = OFF');
+    foreach ($tables as $t) $pdo->exec("DELETE FROM $t");
+    $hasSeq = (bool)$pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")->fetchColumn();
+    if ($hasSeq) $pdo->exec("DELETE FROM sqlite_sequence WHERE name IN ('" . implode("','", $tables) . "')");
+    $pdo->exec('PRAGMA foreign_keys = ON');
+}
+
 function db(): PDO
 {
     return Database::pdo();

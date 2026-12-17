@@ -72,24 +72,8 @@ echo "  ✓ Đã tạo cấu trúc bảng\n";
 // 2) Dữ liệu mẫu
 if ($fresh) {
     $tables = ['sale_items', 'sales', 'shifts', 'recipe', 'modifiers', 'menu_items', 'categories', 'ingredients', 'dining_tables', 'areas', 'customers', 'users'];
-    switch ($driver) {
-    case 'mysql':
-        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-        foreach ($tables as $t) $pdo->exec("DELETE FROM $t");
-        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
-        break;
-    case 'sqlite':
-        // Xoá theo thứ tự con → cha, không cần tắt kiểm tra khoá ngoại
-        $pdo->exec('PRAGMA foreign_keys = OFF');
-        foreach ($tables as $t) $pdo->exec("DELETE FROM $t");
-        $hasSeq = $pdo->query("SELECT name FROM sqlite_master WHERE name = 'sqlite_sequence'")->fetchColumn();
-        if ($hasSeq) {
-            $pdo->exec("DELETE FROM sqlite_sequence WHERE name IN ('" . implode("','", $tables) . "')");
-        }
-        $pdo->exec('PRAGMA foreign_keys = ON');
-        break;
-}
-echo "  ✓ Đã xoá dữ liệu cũ (--fresh)\n";
+    reset_tables_for_seed($tables);
+    echo "  ✓ Đã xoá dữ liệu cũ (--fresh)\n";
 }
 
 // 3) Nạp dữ liệu mẫu — kiểm tra lại sau khi reset, không chạy seed nếu CSDL đã có người dùng
