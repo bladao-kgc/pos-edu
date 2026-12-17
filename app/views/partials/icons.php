@@ -48,7 +48,7 @@ function icon(string $name, string $class = ''): string
     ];
     $path = $paths[$name] ?? $paths['info'];
     $cls = $class !== '' ? ' class="' . e($class) . '"' : '';
-    return '<svg' . $cls . ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
+    return '<svg' . $cls . ' width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
 }
 
 function nav_active(string ...$prefixes): bool

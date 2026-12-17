@@ -240,7 +240,8 @@ $catLabel = fn(array $c) => current_lang() === 'en' ? $c['name_en'] : $c['name_v
       document.getElementById('item-note').value = '';
       document.querySelectorAll('.mod-check').forEach((c) => { c.checked = false; });
       refresh();
-      dlg.showModal();
+      if (typeof dlg.showModal === 'function') dlg.showModal();
+      else dlg.setAttribute('open', '');
     });
   });
   document.getElementById('q-minus').addEventListener('click', () => { qty = Math.max(1, qty - 1); refresh(); });

@@ -24,7 +24,7 @@ foreach ($daily as $d) $maxRev = max($maxRev, (float)$d['total']);
   </div>
 </form>
 
-<div class="grid-2 mb-2" style="grid-template-columns: minmax(0,1.4fr) minmax(0,1fr)">
+<div class="grid-2 mb-2 split-14">
   <div class="card">
     <div class="card-head"><h2>Doanh thu theo ngày</h2><span class="badge outline mono">Tổng <?= e(money($grand)) ?></span></div>
     <div class="card-body">

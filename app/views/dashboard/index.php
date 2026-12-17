@@ -39,7 +39,7 @@ $payTotal = array_sum(array_map(fn($p) => (float)$p['amt'], $payMix)) ?: 1;
   <?php endforeach; ?>
 </div>
 
-<div class="grid-2 mb-3" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr)">
+<div class="grid-2 mb-3 split-16">
   <div class="card">
     <div class="card-head">
       <div>
@@ -78,14 +78,14 @@ $payTotal = array_sum(array_map(fn($p) => (float)$p['amt'], $payMix)) ?: 1;
           </div>
         <?php endforeach; ?>
       <?php endif; ?>
-      <div class="card-foot" style="margin:8px -18px -18px;border-radius:0 0 var(--radius) var(--radius)">
+      <div class="card-foot pay-mix-foot">
         <div class="row between small"><span>Giá trị tồn kho NV</span><b class="mono"><?= e(money($inventoryValue)) ?></b></div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="grid-2" style="grid-template-columns: minmax(0,1.3fr) minmax(0,1fr)">
+<div class="grid-2 split-13">
   <div class="card">
     <div class="card-head">
       <h2>Hoạt động gần đây</h2>
@@ -113,7 +113,7 @@ $payTotal = array_sum(array_map(fn($p) => (float)$p['amt'], $payMix)) ?: 1;
   <div class="stack">
     <div class="card">
       <div class="card-head"><h2>Top món bán chạy 30 ngày</h2></div>
-      <div class="card-body stack" style="gap:10px">
+      <div class="card-body stack top-list" style="gap:10px">
         <?php foreach ($top as $t): ?>
           <div class="row between center-y">
             <div class="grow">

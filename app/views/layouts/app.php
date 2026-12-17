@@ -26,7 +26,7 @@ $terminalNo = (string)($user['pos_terminal_no'] ?? '1');
 </head>
 <body>
 <div class="shell">
-  <aside class="sidebar" aria-label="Menu chính">
+  <aside class="sidebar" id="app-sidebar" aria-label="Menu chính">
     <div class="brand">
       <div class="brand-logo">POS</div>
       <div>
@@ -80,7 +80,11 @@ $terminalNo = (string)($user['pos_terminal_no'] ?? '1');
 
   <div class="main">
     <header class="topbar">
-      <button class="btn btn-ghost btn-icon" data-nav-toggle aria-label="Menu"><?= icon('menu') ?></button>
+      <button class="btn btn-ghost btn-icon nav-toggle" type="button" data-nav-toggle aria-label="Mở menu" aria-controls="app-sidebar" aria-expanded="false"><?= icon('menu') ?></button>
+      <a class="topbar-brand" href="<?= url('/dashboard') ?>" aria-label="<?= e($storeName) ?>">
+        <span class="brand-logo">POS</span>
+        <span><?= e($storeName) ?></span>
+      </a>
       <div class="pos-strip">
         <span class="pos-chip"><span class="dot live"></span> <?= e(t('pos.online')) ?></span>
         <span class="hide-sm"><?= e(t('pos.terminal')) ?> <b><?= e($terminalNo) ?></b></span>
@@ -88,17 +92,17 @@ $terminalNo = (string)($user['pos_terminal_no'] ?? '1');
         <span class="hide-sm mono" data-clock></span>
       </div>
       <div class="grow"></div>
-      <a class="btn btn-ghost btn-sm" href="<?= url('/lang/' . (current_lang() === 'vi' ? 'en' : 'vi')) ?>" title="<?= e(t('lang.switch')) ?>">
+      <a class="btn btn-ghost btn-sm lang-btn" href="<?= url('/lang/' . (current_lang() === 'vi' ? 'en' : 'vi')) ?>" title="<?= e(t('lang.switch')) ?>" aria-label="<?= e(t('lang.switch')) ?>">
         <?= icon('globe') ?> <?= current_lang() === 'vi' ? 'EN' : 'VI' ?>
       </a>
-      <div class="row center-y" style="gap:10px">
-        <div class="right" style="line-height:1.2">
+      <div class="row center-y user-box" style="gap:10px">
+        <div class="right user-meta">
           <div class="strong" style="font-size:13.5px"><?= e($user['full_name'] ?? '') ?></div>
           <div class="tiny muted"><?= e(role_label((string)($user['role'] ?? ''))) ?> · <?= e(strtoupper((string)($user['username'] ?? ''))) ?></div>
         </div>
         <form method="post" action="<?= url('/logout') ?>" data-confirm="<?= e(t('auth.confirm_logout')) ?>">
           <?= csrf_field() ?>
-          <button class="btn btn-ghost btn-icon" title="<?= e(t('auth.logout')) ?>"><?= icon('logout') ?></button>
+          <button class="btn btn-ghost btn-icon" title="<?= e(t('auth.logout')) ?>" aria-label="<?= e(t('auth.logout')) ?>"><?= icon('logout') ?></button>
         </form>
       </div>
     </header>

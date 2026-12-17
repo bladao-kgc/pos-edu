@@ -25,11 +25,11 @@ $storeName = (string)env_get('APP_STORE_NAME', 'KGC POS LAB');
 <div class="auth-wrap">
   <section class="auth-brand">
     <div>
-      <div class="brand" style="padding:0 0 40px">
+      <div class="brand auth-brand-row">
         <div class="brand-logo">POS</div>
         <div>
-          <div class="brand-name" style="color:#fff"><?= e($storeName) ?></div>
-          <div class="brand-sub" style="color:#9fc4ff"><?= e(t('app.tagline')) ?></div>
+          <div class="brand-name"><?= e($storeName) ?></div>
+          <div class="brand-sub"><?= e(t('app.tagline')) ?></div>
         </div>
       </div>
       <h1><?= e(t('auth.hero_title')) ?></h1>
@@ -40,13 +40,20 @@ $storeName = (string)env_get('APP_STORE_NAME', 'KGC POS LAB');
         <div class="auth-feature"><span class="ic"><?= icon('lock') ?></span><span><?= e(t('auth.feature_3')) ?></span></div>
       </div>
     </div>
-    <div class="tiny" style="opacity:.75;margin-top:32px">
-      <?= e($storeName) ?> · <?= e(t('app.school')) ?> · PHP 8 / MySQL · Apache (AApanel)
+    <div class="tiny auth-credit">
+      <?= e($storeName) ?> · <?= e(t('app.school')) ?> · PHP 8 / MySQL · Nginx (aaPanel)
     </div>
   </section>
 
   <section class="auth-panel">
     <div class="auth-card">
+      <div class="auth-mobile-brand">
+        <div class="brand-logo">POS</div>
+        <div>
+          <div class="brand-name"><?= e($storeName) ?></div>
+          <div class="brand-sub"><?= e(t('app.tagline')) ?></div>
+        </div>
+      </div>
       <div class="row between center-y mb-1">
         <h1 style="font-size:22px"><?= e(t('auth.title')) ?></h1>
         <a class="btn btn-ghost btn-sm" href="<?= url('/lang/' . ($lang === 'vi' ? 'en' : 'vi')) ?>"><?= icon('globe') ?> <?= $lang === 'vi' ? 'EN' : 'VI' ?></a>

@@ -33,6 +33,9 @@
                data-sale="<?= (int)($tb['sale_id'] ?? 0) ?>"
                data-merged-into="<?= (int)($tb['merged_into'] ?? 0) ?>">
             <div class="t-flag"><?= e(table_status_label($status)) ?></div>
+            <?php if ($status === 'free' || ($status === 'occupied' && $tb['sale_id'])): ?>
+              <button type="button" class="t-more" data-tbl-more aria-label="Thao tác bàn <?= e($tb['table_code']) ?>" title="<?= $status === 'free' ? 'Đặt trước' : 'Gộp bàn' ?>">⋯</button>
+            <?php endif; ?>
             <div>
               <div class="t-code"><?= e($tb['table_code']) ?></div>
               <div class="t-meta"><?= (int)$tb['capacity'] ?> chỗ<?= $tb['note'] ? ' · ' . e($tb['note']) : '' ?></div>
@@ -141,61 +144,79 @@
   const move = document.getElementById('dlg-move');
   const merge = document.getElementById('dlg-merge');
   const formOpen = document.getElementById('form-open');
+
+  const moveField = document.querySelector('#form-move .field');
+  const moveFieldHtml = moveField ? moveField.innerHTML : '';
+  const moveSubmit = document.querySelector('#form-move button[type=submit]');
+  const openReserve = (card) => {
+    document.getElementById('form-reserve').action = '<?= url('/tables') ?>/' + card.dataset.tableId + '/reserve';
+    document.getElementById('res-title').textContent = card.dataset.tableCode;
+    reserve.showModal();
+  };
+  const openMerge = (card) => {
+    document.getElementById('form-merge').action = '<?= url('/tables') ?>/' + card.dataset.tableId + '/merge';
+    document.getElementById('merge-title').textContent = card.dataset.tableCode;
+    merge.showModal();
+  };
+  const openMove = (card) => {
+    if (moveField) moveField.innerHTML = moveFieldHtml;
+    if (moveSubmit) moveSubmit.textContent = 'Chuyển bàn';
+    document.getElementById('form-move').action = '<?= url('/tables') ?>/' + card.dataset.tableId + '/move';
+    document.getElementById('move-title').textContent = card.dataset.tableCode;
+    move.showModal();
+  };
+  const openUnmerge = (card) => {
+    document.getElementById('form-move').action = '<?= url('/tables') ?>/' + card.dataset.tableId + '/unmerge';
+    document.getElementById('move-title').textContent = card.dataset.tableCode;
+    if (moveField) moveField.innerHTML = '<div class="alert info">Bàn này đang bị ghép. Tách ra để dùng lại như bàn riêng.</div>';
+    if (moveSubmit) moveSubmit.textContent = 'Tách bàn';
+    move.showModal();
+  };
+
   document.querySelectorAll('.table-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      const id = card.dataset.tableId;
-      const code = card.dataset.tableCode;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('[data-tbl-more]')) return;
       const status = card.dataset.status;
       const sale = card.dataset.sale;
-      if (status === 'merged') {
-        document.getElementById('form-move').action = '<?= url('/tables') ?>/' + id + '/unmerge';
-        document.getElementById('move-title').textContent = code;
-        document.querySelector('#form-move .field').innerHTML = '<div class="alert info">Bàn này đang bị ghép. Tách ra để dùng lại như bàn riêng.</div>';
-        document.querySelector('#form-move button[type=submit]').textContent = 'Tách bàn';
-        move.showModal();
-        return;
-      }
+      if (status === 'merged') { openUnmerge(card); return; }
       if (status === 'occupied' && sale !== '0') {
         window.location.href = '<?= url('/order') ?>/' + sale;
         return;
       }
-      if (status === 'occupied' && sale === '0') {
-        document.getElementById('form-move').action = '<?= url('/tables') ?>/' + id + '/move';
-        document.getElementById('move-title').textContent = code;
-        move.showModal();
-        return;
-      }
-      if (status === 'reserved') {
-        formOpen.action = '<?= url('/tables') ?>/' + id + '/open';
-        document.getElementById('open-title').textContent = code;
-        document.getElementById('open-code').value = code;
-        open.showModal();
-        return;
-      }
-      formOpen.action = '<?= url('/tables') ?>/' + id + '/open';
-      document.getElementById('open-title').textContent = code;
-      document.getElementById('open-code').value = code;
+      if (status === 'occupied' && sale === '0') { openMove(card); return; }
+      formOpen.action = '<?= url('/tables') ?>/' + card.dataset.tableId + '/open';
+      document.getElementById('open-title').textContent = card.dataset.tableCode;
+      document.getElementById('open-code').value = card.dataset.tableCode;
       open.showModal();
     });
+
+    const moreBtn = card.querySelector('[data-tbl-more]');
+    if (moreBtn) {
+      moreBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (card.dataset.status === 'free') openReserve(card);
+        else openMerge(card);
+      });
+    }
+
+    // Chuột phải (máy tính) vẫn mở nhanh thao tác phụ
     card.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      const id = card.dataset.tableId;
-      const code = card.dataset.tableCode;
       const status = card.dataset.status;
       const sale = card.dataset.sale;
-      if (status === 'free') {
-        document.getElementById('form-reserve').action = '<?= url('/tables') ?>/' + id + '/reserve';
-        document.getElementById('res-title').textContent = code;
-        reserve.showModal();
-      } else if (status === 'occupied' && sale !== '0') {
-        document.getElementById('form-merge').action = '<?= url('/tables') ?>/' + id + '/merge';
-        document.getElementById('merge-title').textContent = code;
-        merge.showModal();
-      } else if (status === 'occupied') {
-        document.getElementById('form-move').action = '<?= url('/tables') ?>/' + id + '/move';
-        document.getElementById('move-title').textContent = code;
-        move.showModal();
-      }
+      if (status === 'free') openReserve(card);
+      else if (status === 'occupied' && sale !== '0') openMerge(card);
+      else if (status === 'occupied') openMove(card);
+    });
+  });
+
+  // Phím tắt bàn phím: Enter/Space trên thẻ bàn
+  document.querySelectorAll('.table-card').forEach((card) => {
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('role', 'button');
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
     });
   });
 })();

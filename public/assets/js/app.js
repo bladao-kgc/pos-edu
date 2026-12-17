@@ -5,14 +5,27 @@
   // Thanh bên trên thiết bị nhỏ
   const navToggle = document.querySelector('[data-nav-toggle]');
   if (navToggle) {
-    navToggle.addEventListener('click', () => document.body.classList.toggle('nav-open'));
+    const setNav = (open) => {
+      document.body.classList.toggle('nav-open', open);
+      navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    const isOpen = () => document.body.classList.contains('nav-open');
+    navToggle.addEventListener('click', () => setNav(!isOpen()));
     document.addEventListener('click', (e) => {
-      if (!document.body.classList.contains('nav-open')) return;
+      if (!isOpen()) return;
       const sb = document.querySelector('.sidebar');
-      if (sb && !sb.contains(e.target) && !navToggle.contains(e.target)) {
-        document.body.classList.remove('nav-open');
-      }
+      if (sb && !sb.contains(e.target) && !navToggle.contains(e.target)) setNav(false);
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen()) { setNav(false); navToggle.focus(); }
+    });
+    // Đóng ngăn kéo sau khi chọn mục menu (điều hướng)
+    document.querySelectorAll('.sidebar a').forEach((a) => {
+      a.addEventListener('click', () => setNav(false));
+    });
+    // Nếu xoay ngang / vào màn lớn thì trả về trạng thái mặc định
+    const mq = window.matchMedia('(min-width: 961px)');
+    mq.addEventListener?.('change', (ev) => { if (ev.matches) setNav(false); });
   }
 
   // Tự động ẩn toast sau 4 giây
@@ -39,8 +52,11 @@
       }
       if (typeof dlg.showModal === 'function') dlg.showModal();
       else dlg.setAttribute('open', '');
+      // iOS Safari: cuộn nội dung dialog, khóa nền phía sau
+      document.body.classList.add('dlg-open');
+      dlg.addEventListener('close', () => document.body.classList.remove('dlg-open'), { once: true });
       const first = dlg.querySelector('input:not([type=hidden]), select, textarea');
-      if (first) setTimeout(() => first.focus(), 40);
+      if (first) setTimeout(() => first.focus({ preventScroll: true }), 40);
     });
   });
   document.querySelectorAll('dialog.modal [data-close]').forEach((btn) => {
