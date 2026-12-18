@@ -28,10 +28,10 @@ foreach ($daily as $d) $maxRev = max($maxRev, (float)$d['total']);
   <div class="card">
     <div class="card-head"><h2>Doanh thu theo ngày</h2><span class="badge outline mono">Tổng <?= e(money($grand)) ?></span></div>
     <div class="card-body">
-      <div style="display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding-top:8px">
+      <div class="chart-days cols">
         <?php foreach (array_reverse($daily) as $d): $h = max(3, (int)round((float)$d['total'] / $maxRev * 100)); ?>
-          <div style="flex:1;min-width:22px;display:grid;align-items:end;height:100%;text-align:center;gap:4px" title="<?= e(money($d['total'])) ?>">
-            <div style="height:<?= $h ?>%;background:var(--blue-300);border-radius:6px 6px 3px 3px"></div>
+          <div title="<?= e(money($d['total'])) ?>">
+            <div class="bar" style="height:<?= $h ?>%"></div>
             <div class="tiny muted"><?= e(date('d/m', strtotime((string)$d['d']))) ?></div>
           </div>
         <?php endforeach; ?>

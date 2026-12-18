@@ -27,6 +27,13 @@
     const mq = window.matchMedia('(min-width: 961px)');
     mq.addEventListener?.('change', (ev) => { if (ev.matches) setNav(false); });
   }
+  document.querySelectorAll('[data-nav-close]').forEach((btn) => {
+    btn.addEventListener('click', () => document.body.classList.remove('nav-open'));
+  });
+  // Đóng ngăn kéo bằng nút Back của Android/iOS (lịch sử trình duyệt)
+  window.addEventListener('popstate', () => {
+    if (document.body.classList.contains('nav-open')) document.body.classList.remove('nav-open');
+  });
 
   // Tự động ẩn toast sau 4 giây
   document.querySelectorAll('.toast').forEach((el) => {

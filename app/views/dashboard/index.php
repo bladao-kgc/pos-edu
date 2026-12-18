@@ -49,12 +49,12 @@ $payTotal = array_sum(array_map(fn($p) => (float)$p['amt'], $payMix)) ?: 1;
       <a class="btn btn-sm btn-ghost" href="<?= url('/reports/sales') ?>">Báo cáo chi tiết</a>
     </div>
     <div class="card-body">
-      <div style="display:flex;align-items:flex-end;gap:12px;height:190px;padding-top:8px">
+      <div class="chart-days">
         <?php foreach ($week as $i => $w): $h = max(4, (int)round($w['revenue'] / $maxRev * 100)); ?>
-          <div style="flex:1;display:grid;align-items:end;height:100%;text-align:center;gap:6px">
+          <div>
             <div class="tiny muted mono"><?= $w['revenue'] > 0 ? e(num($w['revenue'] / 1000)) . 'k' : '—' ?></div>
-            <div title="<?= e(money($w['revenue'])) ?>"
-                 style="height:<?= $h ?>%;background:<?= $i === count($week) - 1 ? 'var(--blue)' : 'var(--blue-300)' ?>;border-radius:8px 8px 4px 4px;min-height:6px"></div>
+            <div class="bar" title="<?= e(money($w['revenue'])) ?>"
+                 style="height:<?= $h ?>%;background:<?= $i === count($week) - 1 ? 'var(--blue)' : 'var(--blue-300)' ?>"></div>
             <div class="tiny muted"><?= e(date('d/m', strtotime($w['date']))) ?></div>
           </div>
         <?php endforeach; ?>

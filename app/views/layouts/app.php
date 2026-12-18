@@ -15,24 +15,31 @@ $terminalNo = (string)($user['pos_terminal_no'] ?? '1');
 <html lang="<?= e(current_lang()) ?>">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><?= e($title ?? t('app.name')) ?> · <?= e($storeName) ?></title>
 <meta name="theme-color" content="#0A84FF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="POS EDU">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= asset('css/pos.css') ?>">
-<link rel="icon" href="data:image/svg+xml,<?= rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0A84FF"/><text x="32" y="43" font-family="Arial" font-size="28" font-weight="bold" fill="#fff" text-anchor="middle">P</text></svg>') ?>">
+<link rel="icon" type="image/png" sizes="32x32" href="<?= asset('img/brand/favicon-32.png') ?>">
+<link rel="icon" type="image/png" sizes="16x16" href="<?= asset('img/brand/favicon-16.png') ?>">
+<link rel="apple-touch-icon" sizes="180x180" href="<?= asset('img/brand/apple-touch-icon.png') ?>">
+<link rel="manifest" href="<?= asset('manifest.webmanifest') ?>">
 </head>
 <body>
 <div class="shell">
   <aside class="sidebar" id="app-sidebar" aria-label="Menu chính">
     <div class="brand">
-      <div class="brand-logo">POS</div>
+      <span class="brand-mark"><img src="<?= asset('img/brand/pos-edu-icon.png') ?>" alt="POS EDU" width="36" height="36"></span>
       <div>
         <div class="brand-name"><?= e($storeName) ?></div>
         <div class="brand-sub"><?= e(t('app.tagline')) ?></div>
       </div>
+      <button type="button" class="sidebar-close" data-nav-close aria-label="Đóng menu">×</button>
     </div>
 
     <a href="<?= url('/dashboard') ?>" class="nav-item <?= nav_active('/dashboard') ? 'active' : '' ?>">
@@ -81,9 +88,8 @@ $terminalNo = (string)($user['pos_terminal_no'] ?? '1');
   <div class="main">
     <header class="topbar">
       <button class="btn btn-ghost btn-icon nav-toggle" type="button" data-nav-toggle aria-label="Mở menu" aria-controls="app-sidebar" aria-expanded="false"><?= icon('menu') ?></button>
-      <a class="topbar-brand" href="<?= url('/dashboard') ?>" aria-label="<?= e($storeName) ?>">
-        <span class="brand-logo">POS</span>
-        <span><?= e($storeName) ?></span>
+      <a class="topbar-brand" href="<?= url('/dashboard') ?>" aria-label="POS EDU · <?= e($storeName) ?>">
+        <img src="<?= asset('img/brand/pos-edu-mobile.png') ?>" alt="POS EDU" width="160" height="42">
       </a>
       <div class="pos-strip">
         <span class="pos-chip"><span class="dot live"></span> <?= e(t('pos.online')) ?></span>
@@ -115,6 +121,13 @@ $terminalNo = (string)($user['pos_terminal_no'] ?? '1');
     </main>
   </div>
 </div>
+<nav class="mobile-tabs" aria-label="Điều hướng nhanh">
+  <a href="<?= url('/dashboard') ?>" class="<?= nav_active('/dashboard') ? 'active' : '' ?>"><?= icon('home') ?><span><?= current_lang() === 'en' ? 'Home' : 'Tổng quan' ?></span></a>
+  <a href="<?= url('/tables') ?>" class="<?= nav_active('/tables', '/order') ? 'active' : '' ?>"><?= icon('grid') ?><span><?= current_lang() === 'en' ? 'Tables' : 'Sơ đồ bàn' ?></span></a>
+  <a href="<?= url('/history') ?>" class="<?= nav_active('/history') ? 'active' : '' ?>"><?= icon('receipt') ?><span><?= current_lang() === 'en' ? 'History' : 'Lịch sử' ?></span></a>
+  <a href="<?= url('/pending') ?>" class="<?= nav_active('/pending') ? 'active' : '' ?>"><?= icon('clock-list') ?><span><?= current_lang() === 'en' ? 'Pending' : 'Bill treo' ?></span><?php if ($pendingCount > 0): ?><i class="tab-badge"><?= $pendingCount ?></i><?php endif; ?></a>
+  <a href="<?= url('/menu') ?>" class="<?= nav_active('/menu') ? 'active' : '' ?>"><?= icon('box') ?><span><?= current_lang() === 'en' ? 'Menu' : 'Thực đơn' ?></span></a>
+</nav>
 <div class="toasts" aria-live="polite"></div>
 <script src="<?= asset('js/app.js') ?>"></script>
 </body>

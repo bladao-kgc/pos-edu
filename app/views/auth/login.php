@@ -13,24 +13,28 @@ $storeName = (string)env_get('APP_STORE_NAME', 'KGC POS LAB');
 <html lang="<?= e($lang) ?>">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e(t('auth.title')) ?> · <?= e($storeName) ?></title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><?= e(t('auth.title')) ?> · POS EDU</title>
 <meta name="theme-color" content="#0A84FF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="POS EDU">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= asset('css/pos.css') ?>">
+<link rel="icon" type="image/png" sizes="32x32" href="<?= asset('img/brand/favicon-32.png') ?>">
+<link rel="icon" type="image/png" sizes="16x16" href="<?= asset('img/brand/favicon-16.png') ?>">
+<link rel="apple-touch-icon" sizes="180x180" href="<?= asset('img/brand/apple-touch-icon.png') ?>">
+<link rel="manifest" href="<?= asset('manifest.webmanifest') ?>">
 </head>
 <body>
 <div class="auth-wrap">
   <section class="auth-brand">
     <div>
-      <div class="brand auth-brand-row">
-        <div class="brand-logo">POS</div>
-        <div>
-          <div class="brand-name"><?= e($storeName) ?></div>
-          <div class="brand-sub"><?= e(t('app.tagline')) ?></div>
-        </div>
+      <div class="auth-brand-row">
+        <img class="auth-brand-banner" src="<?= asset('img/brand/pos-edu-horizontal.png') ?>" alt="POS EDU — Hệ thống POS - Bill nhà hàng khách sạn" width="480" height="107">
+        <div class="auth-brand-store"><?= e($storeName) ?> · <?= e(t('app.school')) ?></div>
       </div>
       <h1><?= e(t('auth.hero_title')) ?></h1>
       <p class="mt-2"><?= e(t('auth.hero_desc')) ?></p>
@@ -41,18 +45,15 @@ $storeName = (string)env_get('APP_STORE_NAME', 'KGC POS LAB');
       </div>
     </div>
     <div class="tiny auth-credit">
-      <?= e($storeName) ?> · <?= e(t('app.school')) ?> · PHP 8 / MySQL · Nginx (aaPanel)
+      POS EDU · <?= e($storeName) ?> · <?= e(t('app.school')) ?> · PHP 8 / MySQL · Nginx (aaPanel)
     </div>
   </section>
 
   <section class="auth-panel">
     <div class="auth-card">
       <div class="auth-mobile-brand">
-        <div class="brand-logo">POS</div>
-        <div>
-          <div class="brand-name"><?= e($storeName) ?></div>
-          <div class="brand-sub"><?= e(t('app.tagline')) ?></div>
-        </div>
+        <img src="<?= asset('img/brand/pos-edu-mobile.png') ?>" alt="POS EDU" width="160" height="42">
+        <div class="auth-mobile-store"><?= e($storeName) ?> · <?= e(t('app.school')) ?></div>
       </div>
       <div class="row between center-y mb-1">
         <h1 style="font-size:22px"><?= e(t('auth.title')) ?></h1>
