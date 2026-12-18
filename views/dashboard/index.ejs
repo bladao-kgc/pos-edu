@@ -1,0 +1,144 @@
+<%
+const openTotal = openOrders.reduce((a, o) => a + Number(o.total_amount || 0), 0);
+const stats = [
+  { label: 'Doanh thu hôm nay', value: money(todayStats.revenue), meta: `${todayStats.bills || 0} hóa đơn đã thanh toán`, tone: 'blue', icon: 'cash', isNum: false },
+  { label: 'Bàn đang phục vụ', value: openOrders.length, meta: `${money(openTotal)} đang mở`, tone: 'ink', icon: 'grid', isNum: true },
+  { label: 'Khách trong nhà hàng', value: `${guests} khách`, meta: 'Tổng số khách của các bàn đang mở', tone: 'yellow', icon: 'users', isNum: false },
+  { label: 'Hóa đơn huỷ hôm nay', value: voidToday, meta: 'Cần quản lý ca phê duyệt', tone: 'red', icon: 'alert', isNum: true },
+];
+const payColors = { cash: 'var(--green)', card_domestic: 'var(--blue)', card_intl: 'var(--blue-600)', transfer: 'var(--yellow)', room: 'var(--ink)' };
+const payTotal = payMix.reduce((a, p) => a + Number(p.amt || 0), 0) || 1;
+%>
+<div class="page-head">
+  <div>
+    <h1>Xin chào, <%= user?.full_name ?? '' %>.</h1>
+    <div class="sub"><%= roleLabel(user?.role ?? '') %> · Máy POS #<%= Number(user?.pos_terminal_no ?? 1) %> · <%= formatDateTime(new Date().toISOString(), 'd/m/Y') %></div>
+  </div>
+  <div class="row" style="gap:8px">
+    <a class="btn btn-primary" href="<%= url('/tables') %>"><%- icon('grid') %> Mở sơ đồ bàn</a>
+    <a class="btn" href="<%= url('/history') %>"><%- icon('receipt') %> Giao dịch gần đây</a>
+  </div>
+</div>
+
+<div class="alert info mb-2"><%- icon('info') %><div><b>Môi trường đào tạo.</b> Toàn bộ dữ liệu trên màn hình là bản mô phỏng cho lớp học. Giảng viên có thể đặt lại dữ liệu trong mục Quản trị trước mỗi buổi.</div></div>
+
+<div class="grid-4 mb-3">
+  <% for (const s of stats) { %>
+    <div class="card stat <%= s.tone %>">
+      <div class="card-body">
+        <div class="row between center-y">
+          <div class="label"><%= s.label %></div>
+          <span class="stat-ic"><%- icon(s.icon) %></span>
+        </div>
+        <div class="value mono"><%= s.isNum ? num(s.value) : s.value %></div>
+        <div class="meta"><%= s.meta %></div>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<div class="grid-2 mb-3 split-16">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Doanh thu 7 ngày</h2>
+        <div class="small muted">Đã gồm VAT, chưa trừ hóa đơn huỷ</div>
+      </div>
+      <a class="btn btn-sm btn-ghost" href="<%= url('/reports/sales') %>">Báo cáo chi tiết</a>
+    </div>
+    <div class="card-body">
+      <div class="chart-days">
+        <% week.forEach((w, i) => { const h = Math.max(4, Math.round(w.revenue / maxRev * 100)); %>
+          <div>
+            <div class="tiny muted mono"><%= w.revenue > 0 ? num(w.revenue / 1000) + 'k' : '—' %></div>
+            <div class="bar" title="<%= money(w.revenue) %>"
+                 style="height:<%= h %>%;background:<%= i === week.length - 1 ? 'var(--blue)' : 'var(--blue-300)' %>"></div>
+            <div class="tiny muted"><%= formatDateTime(w.date, 'd/m') %></div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Cơ cấu thanh toán hôm nay</h2></div>
+    <div class="card-body stack" style="gap:12px">
+      <% if (!payMix.length) { %>
+        <div class="empty">Chưa có giao dịch nào hôm nay.</div>
+      <% } else { %>
+        <% for (const p of payMix) { const pct = Math.round(Number(p.amt) / payTotal * 100); %>
+          <div>
+            <div class="row between small mb-1"><span class="strong"><%= paymentLabel(p.payment_type) %> · <%= Number(p.cnt) %> bill</span><span class="mono"><%= money(p.amt) %></span></div>
+            <div style="height:8px;background:var(--line);border-radius:999px;overflow:hidden">
+              <div style="width:<%= pct %>%;height:100%;background:<%= payColors[p.payment_type] || 'var(--blue)' %>"></div>
+            </div>
+            <div class="tiny muted"><%= pct %>% tổng doanh thu</div>
+          </div>
+        <% } %>
+      <% } %>
+      <div class="card-foot pay-mix-foot">
+        <div class="row between small"><span>Giá trị tồn kho NV</span><b class="mono"><%= money(inventoryValue) %></b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2 split-13">
+  <div class="card">
+    <div class="card-head">
+      <h2>Hoạt động gần đây</h2>
+      <a class="btn btn-sm btn-ghost" href="<%= url('/history') %>">Xem tất cả</a>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Bill</th><th>Bàn</th><th>Nhân viên</th><th class="right">Số tiền</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+        <% for (const r of recent) { %>
+          <tr>
+            <td><a href="<%= url('/history/' + r.sale_id) %>" class="mono strong"><%= r.bill_no || ('#' + r.sale_id) %></a></td>
+            <td><%= r.table_code || '—' %></td>
+            <td><%= r.staff %></td>
+            <td class="right mono"><%= money(r.total_amount) %></td>
+            <td><span class="badge <%= r.status === 'paid' ? 'green' : 'red' %>"><%= statusLabel(r.status) %></span></td>
+          </tr>
+        <% } %>
+        <% if (!recent.length) { %><tr><td colspan="5" class="empty">Chưa có giao dịch.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Top món bán chạy 30 ngày</h2></div>
+      <div class="card-body stack top-list" style="gap:10px">
+        <% for (const item of top) { %>
+          <div class="row between center-y">
+            <div class="grow">
+              <div class="strong small"><%= item.name_vi %></div>
+              <div class="tiny muted mono"><%= item.code %></div>
+            </div>
+            <div class="right">
+              <div class="small strong mono"><%= num(item.qty) %></div>
+              <div class="tiny muted"><%= money(item.revenue) %></div>
+            </div>
+          </div>
+        <% } %>
+        <% if (!top.length) { %><div class="empty">Chưa có dữ liệu bán hàng.</div><% } %>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Cảnh báo tồn kho</h2><% if (can('inventory.manage')) { %><a class="btn btn-sm btn-ghost" href="<%= url('/menu#stock') %>">Quản lý kho</a><% } %></div>
+      <div class="card-body stack" style="gap:10px">
+        <% for (const l of lowStock) { %>
+          <div class="row between center-y">
+            <div class="small strong"><%= l.name %></div>
+            <span class="badge red mono"><%= num(l.stock_qty, 1) %> / <%= num(l.min_qty, 1) %> <%= l.unit %></span>
+          </div>
+        <% } %>
+        <% if (!lowStock.length) { %><div class="empty">Tất cả nguyên vật liệu trên mức tối thiểu.</div><% } %>
+      </div>
+    </div>
+  </div>
+</div>

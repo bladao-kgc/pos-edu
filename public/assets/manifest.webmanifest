@@ -1,7 +1,7 @@
 {
-  "name": "POS EDU — Hệ thống POS nhà hàng khách sạn",
-  "short_name": "POS EDU",
-  "description": "Mô phỏng nghiệp vụ F&B – Khách sạn: sơ đồ bàn, gọi món, thanh toán, in chứng từ và báo cáo ca.",
+  "name": "POSEDU — Trường Cao đẳng An Giang",
+  "short_name": "POSEDU",
+  "description": "Nền tảng quản lý và hỗ trợ đào tạo nghiệp vụ F&B – Khách sạn, Trường Cao đẳng An Giang.",
   "lang": "vi",
   "dir": "ltr",
   "start_url": "/dashboard",

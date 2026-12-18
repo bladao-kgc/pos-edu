@@ -1,0 +1,72 @@
+<div class="page-head">
+  <div>
+    <h1><%= t('nav.pending') %></h1>
+    <div class="sub">Hóa đơn tạm dừng và đơn đặt trước / giao sau. Dùng màn hình này để in <b>Biên nhận đặt hàng (R50061)</b>.</div>
+  </div>
+  <a class="btn" href="<%= url('/tables') %>"><%- icon('plus') %> Tạo order mới</a>
+</div>
+
+<%
+const groups = [['hold', 'Bill treo'], ['delivery', 'Đơn đặt trước / giao sau']];
+for (const [type, label] of groups) {
+  const list = rows.filter((r) => r.sale_type === type);
+%>
+  <div class="card mb-3">
+    <div class="card-head">
+      <h2><%= label %> <span class="badge <%= type === 'hold' ? 'yellow' : 'blue' %>"><%= list.length %></span></h2>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Mã đơn</th><th>Khách hàng</th><th>Bàn</th><th>Người tạo</th><th>Thời điểm</th><th class="right">Đặt cọc</th><th class="right">Tạm tính</th><th class="right">Thao tác</th></tr>
+        </thead>
+        <tbody>
+        <% for (const r of list) { %>
+          <tr>
+            <td class="mono strong"><%= r.bill_no || ('TMP-' + String(r.sale_id).padStart(4, '0')) %></td>
+            <td><%= r.customer_name || 'Khách lẻ' %></td>
+            <td><%= r.table_code || '—' %></td>
+            <td><%= r.staff %></td>
+            <td class="small"><%= formatDateTime(r.created_at, 'd/m H:i') %></td>
+            <td class="right mono"><%= money(r.deposit_amt) %></td>
+            <td class="right mono strong"><%= money(r.total_amount) %></td>
+            <td class="right nowrap">
+              <a class="btn btn-sm" href="<%= url('/order/' + r.sale_id) %>"><%- icon('edit') %> Tiếp tục</a>
+              <a class="btn btn-sm btn-primary" href="<%= url('/pending/' + r.sale_id + '/bndh') %>" target="_blank"><%- icon('qr') %> BNĐH</a>
+              <button class="btn btn-sm" type="button" data-open="dlg-deposit" data-fill="<%= JSON.stringify({ sale_id: r.sale_id, title: r.bill_no || r.sale_id }) %>"><%- icon('cash') %> Đặt cọc</button>
+              <form method="post" action="<%= url('/pending/' + r.sale_id + '/deliver') %>" style="display:inline" data-confirm="Chuyển đơn sang quầy thu ngân để thanh toán?">
+                <%- csrfField %><button class="btn btn-sm btn-dark" type="submit"><%- icon('check') %> Thu tiền</button>
+              </form>
+            </td>
+          </tr>
+        <% } %>
+        <% if (!list.length) { %><tr><td colspan="8" class="empty">Không có đơn nào.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>
+
+<dialog class="modal" id="dlg-deposit">
+  <form method="post" id="form-deposit" data-once>
+    <%- csrfField %>
+    <div class="m-head"><h2>Ghi nhận đặt cọc</h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="field"><label>Số tiền đặt cọc (₫)</label><input class="input mono" type="number" min="0" step="1000" name="deposit_amt" required></div>
+      <div class="field"><label>Thời điểm giao / nhận đồ</label><input class="input" type="datetime-local" name="delivery_at"></div>
+      <div class="field"><label>Địa điểm / người nhận</label><input class="input" name="delivery_to" placeholder="VD: Sảnh khách sạn, phòng 1205"></div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Huỷ</button><button class="btn btn-primary" type="submit">Lưu đặt cọc</button></div>
+  </form>
+</dialog>
+<script>
+(function () {
+  const form = document.getElementById('form-deposit');
+  document.querySelectorAll('[data-open="dlg-deposit"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const data = JSON.parse(btn.dataset.fill || '{}');
+      form.action = '/pending/' + data.sale_id + '/deposit';
+    });
+  });
+})();
+</script>

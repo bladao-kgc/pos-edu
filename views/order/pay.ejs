@@ -1,0 +1,109 @@
+<%
+const grand = Number(totals.total || 0);
+const methods = [
+  ['cash', 'Tiền mặt', 'cash'],
+  ['card_domestic', 'Thẻ nội địa (Napas)', 'card'],
+  ['card_intl', 'Thẻ quốc tế (Visa/Master)', 'card'],
+  ['transfer', 'Chuyển khoản', 'bank'],
+  ['room', 'Tính vào phòng', 'bed'],
+];
+%>
+<div class="page-head">
+  <div class="row center-y" style="gap:12px">
+    <a class="btn btn-ghost btn-icon" href="<%= url('/order/' + sale.sale_id) %>"><%- icon('back') %></a>
+    <div>
+      <h1>Thanh toán</h1>
+      <div class="sub"><%= sale.table_code ? 'Bàn ' + sale.table_code + ' · ' : '' %><%= sale.guests %> khách · Thu ngân <%= sale.staff %></div>
+    </div>
+  </div>
+</div>
+
+<form method="post" action="<%= url('/order/' + sale.sale_id + '/pay') %>" data-once class="order-grid">
+  <%- csrfField %>
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Chi tiết hóa đơn</h2><span class="badge blue mono"><%= items.length %> món</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Diễn giải</th><th class="right">SL</th><th class="right">Đơn giá</th><th class="right">Thành tiền</th></tr></thead>
+          <tbody>
+          <% for (const it of items) { %>
+            <tr>
+              <td>
+                <div class="strong"><%= it.name_vi %></div>
+                <% if (it.modifier_note) { %><div class="tiny" style="color:var(--yellow-700)">↳ <%= it.modifier_note %></div><% } %>
+              </td>
+              <td class="right mono"><%= num(it.quantity) %></td>
+              <td class="right mono"><%= num(it.unit_price) %></td>
+              <td class="right mono strong"><%= num(it.quantity * it.unit_price) %></td>
+            </tr>
+          <% } %>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3">Tạm tính</td><td class="right mono"><%= money(totals.subtotal) %></td></tr>
+            <tr><td colspan="3">Chiết khấu (<%= num(sale.discount_pct) %>%)</td><td class="right mono text-red">-<%= money(totals.discount) %></td></tr>
+            <tr><td colspan="3">Thuế GTGT 8%</td><td class="right mono"><%= money(totals.vat) %></td></tr>
+            <tr><td colspan="3" style="font-size:18px">Tổng thanh toán</td><td class="right mono" style="font-size:20px"><%= money(grand) %></td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Phương thức thanh toán</h2></div>
+      <div class="card-body">
+        <div class="grid-3" style="gap:10px">
+          <% methods.forEach(([key, label, ic], i) => { %>
+            <label class="btn" style="justify-content:flex-start;height:auto;padding:12px 14px;<%= i === 0 ? 'border-color:var(--blue);background:var(--blue-100)' : '' %>">
+              <input type="radio" name="payment_type" value="<%= key %>" <%= i === 0 ? 'checked' : '' %> style="accent-color:var(--blue)">
+              <%- icon(ic) %> <span style="font-weight:600"><%= label %></span>
+            </label>
+          <% }) %>
+        </div>
+
+        <div class="grid-2 mt-2">
+          <div class="field">
+            <label>Tiền khách đưa (₫)</label>
+            <input class="input mono" type="number" name="cash_received" min="0" step="1000" placeholder="0" data-cash-received data-total="<%= Math.round(grand) %>">
+            <div class="small">Tiền thối lại: <b class="mono" data-cash-change>0 ₫</b></div>
+            <div class="row wrap mt-1" data-cash-calc="[name=cash_received]" style="gap:6px">
+              <% for (const note of [50000, 100000, 200000, 500000]) { %>
+                <button type="button" class="btn btn-sm" data-note="<%= note %>"><%= num(note / 1000) %>k</button>
+              <% } %>
+              <button type="button" class="btn btn-sm" data-note="<%= Math.round(grand) %>">Đủ tiền</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-clear>Xoá</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Gắn khách hàng (tích điểm CRM)</label>
+            <select class="select" name="customer_id">
+              <option value="0">Không tích điểm</option>
+              <% for (const c of customers) { %>
+                <option value="<%= c.customer_id %>" <%= Number(sale.customer_id) === Number(c.customer_id) ? 'selected' : '' %>><%= c.name %> · <%= c.phone || '' %></option>
+              <% } %>
+            </select>
+            <div class="alert info mt-1 small"><%- icon('info') %> Mỗi <%= money(10000) %> chi tiêu tích 1 điểm.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="ticket">
+    <div class="ticket-head">
+      <div>
+        <div class="tiny muted strong">SỐ TIỀN CẦN THU</div>
+        <div class="mono" style="font-size:34px;font-weight:800;letter-spacing:-.02em"><%= money(grand) %></div>
+      </div>
+    </div>
+    <div class="card-body stack" style="gap:10px">
+      <div class="row between small"><span class="muted">Tạm tính</span><span class="mono"><%= money(totals.subtotal) %></span></div>
+      <div class="row between small"><span class="muted">Chiết khấu</span><span class="mono text-red">-<%= money(totals.discount) %></span></div>
+      <div class="row between small"><span class="muted">VAT 8%</span><span class="mono"><%= money(totals.vat) %></span></div>
+    </div>
+    <div class="ticket-actions">
+      <button class="btn btn-primary btn-lg full" type="submit"><%- icon('check') %> Xác nhận thanh toán</button>
+      <a class="btn full" href="<%= url('/order/' + sale.sale_id) %>"><%- icon('back') %> Quay lại gọi món</a>
+    </div>
+  </aside>
+</form>

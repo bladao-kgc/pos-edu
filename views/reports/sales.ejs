@@ -1,0 +1,107 @@
+<%
+const grand = daily.reduce((a, d) => a + Number(d.total || 0), 0);
+const maxRev = Math.max(1, ...daily.map((d) => Number(d.total || 0)));
+const sumCat = cat.reduce((a, c) => a + Number(c.revenue || 0), 0) || 1;
+%>
+<div class="page-head">
+  <div>
+    <h1>Báo cáo doanh thu</h1>
+    <div class="sub">Tổng hợp theo ngày, món bán chạy, nhân viên và danh mục.</div>
+  </div>
+  <div class="row" style="gap:8px">
+    <a class="btn" href="<%= url('/reports/export/sales?from=' + from + '&to=' + to) %>"><%- icon('download') %> CSV giao dịch</a>
+    <a class="btn" href="<%= url('/reports/export/items?from=' + from + '&to=' + to) %>"><%- icon('download') %> CSV món bán</a>
+  </div>
+</div>
+
+<form method="get" action="<%= url('/reports/sales') %>" class="card mb-2">
+  <div class="card-body row wrap" style="gap:10px;align-items:end">
+    <div class="field" style="min-width:150px"><label>Từ ngày</label><input class="input" type="date" name="from" value="<%= from %>"></div>
+    <div class="field" style="min-width:150px"><label>Đến ngày</label><input class="input" type="date" name="to" value="<%= to %>"></div>
+    <button class="btn btn-primary" type="submit"><%- icon('search') %> Xem</button>
+    <a class="btn" href="<%= url('/reports/sales?from=' + monthStartIso + '&to=' + todayIso) %>">Tháng này</a>
+  </div>
+</form>
+
+<div class="grid-2 mb-2 split-14">
+  <div class="card">
+    <div class="card-head"><h2>Doanh thu theo ngày</h2><span class="badge outline mono">Tổng <%= money(grand) %></span></div>
+    <div class="card-body">
+      <div class="chart-days cols">
+        <% for (const d of daily.slice().reverse()) { const h = Math.max(3, Math.round(Number(d.total) / maxRev * 100)); %>
+          <div title="<%= money(d.total) %>">
+            <div class="bar" style="height:<%= h %>%"></div>
+            <div class="tiny muted"><%= formatDateTime(d.d, 'd/m') %></div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Theo doanh số nhân viên</h2></div>
+    <div class="table-wrap">
+      <table class="table compact">
+        <thead><tr><th>Nhân viên</th><th class="right">Bill</th><th class="right">Doanh thu</th></tr></thead>
+        <tbody>
+        <% for (const s of staff) { %>
+          <tr><td><%= s.full_name %></td><td class="right mono"><%= s.bills %></td><td class="right mono strong"><%= num(s.total) %></td></tr>
+        <% } %>
+        <% if (!staff.length) { %><tr><td colspan="3" class="empty">Không có dữ liệu.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Món bán chạy</h2></div>
+    <div class="table-wrap">
+      <table class="table compact">
+        <thead><tr><th>#</th><th>Món</th><th class="right">SL</th><th class="right">Doanh thu</th></tr></thead>
+        <tbody>
+        <% top.forEach((item, i) => { %>
+          <tr><td class="mono"><%= i + 1 %></td><td><%= item.name_vi %> <span class="tiny muted mono"><%= item.code %></span></td><td class="right mono"><%= num(item.qty) %></td><td class="right mono strong"><%= num(item.revenue) %></td></tr>
+        <% }) %>
+        <% if (!top.length) { %><tr><td colspan="4" class="empty">Không có dữ liệu.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Theo danh mục</h2></div>
+    <div class="table-wrap">
+      <table class="table compact">
+        <thead><tr><th>Danh mục</th><th class="right">SL</th><th class="right">Doanh thu</th><th class="right">Tỷ trọng</th></tr></thead>
+        <tbody>
+        <% for (const c of cat) { %>
+          <tr><td><%= c.name_vi %></td><td class="right mono"><%= num(c.qty) %></td><td class="right mono strong"><%= num(c.revenue) %></td><td class="right mono"><%= Math.round(Number(c.revenue) / sumCat * 100) %>%</td></tr>
+        <% } %>
+        <% if (!cat.length) { %><tr><td colspan="4" class="empty">Không có dữ liệu.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-head"><h2>Đối soát theo ngày</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Ngày</th><th class="right">Bill</th><th class="right">Tạm tính</th><th class="right">Chiết khấu</th><th class="right">VAT</th><th class="right">Tổng doanh thu</th></tr></thead>
+      <tbody>
+      <% for (const d of daily) { %>
+        <tr>
+          <td class="strong"><%= formatDateTime(d.d, 'd/m/Y') %></td>
+          <td class="right mono"><%= d.bills %></td>
+          <td class="right mono"><%= num(d.sub) %></td>
+          <td class="right mono text-red"><%= num(d.disc) %></td>
+          <td class="right mono"><%= num(d.vat) %></td>
+          <td class="right mono strong"><%= num(d.total) %></td>
+        </tr>
+      <% } %>
+      <% if (!daily.length) { %><tr><td colspan="6" class="empty">Không có giao dịch trong khoảng thời gian này.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

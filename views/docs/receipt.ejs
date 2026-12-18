@@ -1,0 +1,63 @@
+<%
+const voucher = 'HD-' + (sale.bill_no || '');
+%>
+<div class="doc">
+  <div class="doc-head">
+    <div>
+      <div class="store-name"><%= storeName %></div>
+      <div><%= storeAddr %></div>
+      <div>Điện thoại: <%= storePhone %></div>
+    </div>
+    <div style="text-align:right">
+      <div class="doc-title">Hóa đơn bán hàng</div>
+      <div class="mono" style="font-size:13px">Số: <b><%= sale.bill_no || '' %></b></div>
+      <div class="tiny">Transaction No.: <%= sale.transaction_no || 0 %></div>
+    </div>
+  </div>
+
+  <div class="doc-meta">
+    <div class="kv"><span>Ngày lập</span><b><%= formatDateTime(sale.paid_at || sale.created_at, 'd/m/Y H:i') %></b></div>
+    <div class="kv"><span>Thu ngân</span><b><%= sale.staff %></b></div>
+    <div class="kv"><span>Bàn / khu vực</span><b><%= sale.table_code || 'Mang về' %> · <%= sale.area_name || '' %></b></div>
+    <div class="kv"><span>Khách hàng</span><b><%= sale.customer_name || 'Khách lẻ' %></b></div>
+    <div class="kv"><span>Hình thức thanh toán</span><b><%= sale.payment_type ? paymentLabel(sale.payment_type) : '—' %></b></div>
+    <div class="kv"><span>Máy POS</span><b>#<%= sale.terminal_no %></b></div>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:40px">STT</th><th>Diễn giải</th><th class="right" style="width:50px">SL</th><th class="right" style="width:90px">Đơn giá</th><th class="right" style="width:110px">Thành tiền</th></tr></thead>
+    <tbody>
+    <% items.forEach((it, i) => { %>
+      <tr>
+        <td class="right"><%= i + 1 %></td>
+        <td>
+          <b><%= it.name_vi %></b>
+          <% if (it.modifier_note) { %><div class="tiny" style="color:#8a6100">(<%= it.modifier_note %>)</div><% } %>
+        </td>
+        <td class="right mono"><%= num(it.quantity) %></td>
+        <td class="right mono"><%= num(it.unit_price) %></td>
+        <td class="right mono"><%= num(it.quantity * it.unit_price) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+
+  <div class="doc-total">
+    <div class="line"><span>Tạm tính</span><b class="mono"><%= money(sale.subtotal) %></b></div>
+    <% if (Number(sale.discount_amt) !== 0) { %>
+      <div class="line"><span>Chiết khấu (<%= num(sale.discount_pct) %>%)</span><b class="mono neg">-<%= money(sale.discount_amt) %></b></div>
+    <% } %>
+    <div class="line"><span>Thuế GTGT 8%</span><b class="mono"><%= money(sale.vat_amt) %></b></div>
+    <div class="line grand"><span>Tổng cộng</span><span class="mono"><%= money(sale.total_amount) %></span></div>
+  </div>
+
+  <div class="doc-sign">
+    <div><div class="role">Khách hàng</div><div class="space"></div><div>(Ký, ghi rõ họ tên)</div></div>
+    <div><div class="role">Thu ngân</div><div class="space"></div><div class="mono"><%= sale.staff %></div></div>
+  </div>
+
+  <div class="doc-foot">
+    <div>Mã QR tra cứu hóa đơn · <%= voucher %></div>
+    <div class="qr"><%- qrSvg(voucher) %></div>
+  </div>
+</div>

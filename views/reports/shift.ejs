@@ -1,0 +1,130 @@
+<div class="page-head">
+  <div>
+    <h1>Báo cáo kết ca (Z/X)</h1>
+    <div class="sub">Chọn ngày và máy POS, sau đó in báo cáo thu tiền kết ca theo mẫu R50065.</div>
+  </div>
+  <div class="row" style="gap:8px">
+    <% if (!currentShift) { %>
+      <button class="btn btn-primary" type="button" data-open="dlg-open-shift"><%- icon('plus') %> Mở ca</button>
+    <% } else { %>
+      <span class="badge blue" style="align-self:center;padding:8px 12px">Ca mở từ <%= formatDateTime(currentShift.opened_at, 'H:i d/m') %></span>
+    <% } %>
+    <a class="btn btn-dark" href="<%= url('/reports/shift/print?date=' + date + '&terminal=' + terminal) %>" target="_blank"><%- icon('print') %> In báo cáo kết ca</a>
+  </div>
+</div>
+
+<form method="get" action="<%= url('/reports/shift') %>" class="card mb-2">
+  <div class="card-body row wrap" style="gap:10px;align-items:end">
+    <div class="field" style="min-width:160px"><label>Ngày làm việc</label><input class="input" type="date" name="date" value="<%= date %>"></div>
+    <div class="field" style="min-width:160px"><label>Máy POS</label>
+      <select class="select" name="terminal">
+        <% for (const tNo of [1, 2, 3]) { %><option value="<%= tNo %>" <%= Number(terminal) === tNo ? 'selected' : '' %>>Máy POS #<%= tNo %></option><% } %>
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit"><%- icon('search') %> Xem báo cáo</button>
+    <a class="btn" href="<%= url('/reports/shift?date=' + todayIso + '&terminal=' + terminal) %>">Hôm nay</a>
+  </div>
+</form>
+
+<div class="grid-4 mb-3">
+  <div class="card stat blue"><div class="card-body"><div class="row between center-y"><div class="label">Doanh thu</div><span class="stat-ic"><%- icon('cash') %></span></div><div class="value mono"><%= money(summary.totals.total) %></div><div class="meta"><%= summary.totals.bills %> bill</div></div></div>
+  <div class="card stat ink"><div class="card-body"><div class="row between center-y"><div class="label">Doanh thu thuần</div><span class="stat-ic"><%- icon('chart') %></span></div><div class="value mono"><%= money(summary.net) %></div><div class="meta">Sau trả hàng</div></div></div>
+  <div class="card stat yellow"><div class="card-body"><div class="row between center-y"><div class="label">Chiết khấu</div><span class="stat-ic"><%- icon('receipt') %></span></div><div class="value mono"><%= money(summary.totals.discount) %></div><div class="meta">VAT <%= money(summary.totals.vat) %></div></div></div>
+  <div class="card stat red"><div class="card-body"><div class="row between center-y"><div class="label">Huỷ / Trả</div><span class="stat-ic"><%- icon('alert') %></span></div><div class="value mono"><%= summary.voids %> / <%= summary.returns %></div><div class="meta"><%= money(summary.void_amount + summary.return_amount) %></div></div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Doanh số theo nhân viên</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Nhân viên</th><th class="right">Bill</th><th class="right">Tiền mặt</th><th class="right">Thẻ</th><th class="right">Chuyển khoản</th><th class="right">Tổng</th></tr></thead>
+        <tbody>
+        <% for (const s of summary.staff) { %>
+          <tr>
+            <td class="strong"><%= s.full_name %></td>
+            <td class="right mono"><%= s.bills %></td>
+            <td class="right mono"><%= num(s.cash) %></td>
+            <td class="right mono"><%= num(s.card) %></td>
+            <td class="right mono"><%= num(s.transfer) %></td>
+            <td class="right mono strong"><%= num(s.total) %></td>
+          </tr>
+        <% } %>
+        <% if (!summary.staff.length) { %><tr><td colspan="6" class="empty">Không có giao dịch.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Hình thức thanh toán</h2></div>
+    <div class="card-body stack" style="gap:10px">
+      <% for (const p of summary.pay) { %>
+        <div class="row between center-y"><span><%= paymentLabel(p.payment_type) %></span><b class="mono"><%= money(p.total) %></b></div>
+      <% } %>
+      <% if (!summary.pay.length) { %><div class="empty">Không có giao dịch.</div><% } %>
+      <% if (currentShift) { %>
+        <hr style="border:0;border-top:1px solid var(--line);margin:6px 0">
+        <button class="btn btn-dark" type="button" data-open="dlg-close-shift"><%- icon('lock') %> Chốt ca hiện tại</button>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-head"><h2>Ca làm việc ngày <%= formatDateTime(date, 'd/m/Y') %> · Máy #<%= terminal %></h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Ca</th><th>Nhân viên</th><th>Mở ca</th><th>Chốt ca</th><th class="right">Đầu ca</th><th class="right">Dự kiến</th><th class="right">Thực đếm</th><th class="right">Chênh lệch</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody>
+      <% for (const sh of shifts) { %>
+        <tr>
+          <td class="mono">#<%= sh.shift_id %></td>
+          <td><%= sh.full_name %></td>
+          <td class="small"><%= formatDateTime(sh.opened_at, 'H:i') %></td>
+          <td class="small"><%= sh.closed_at ? formatDateTime(sh.closed_at, 'H:i') : '—' %></td>
+          <td class="right mono"><%= num(sh.opening_cash) %></td>
+          <td class="right mono"><%= sh.closing_cash !== null ? num(sh.closing_cash) : '—' %></td>
+          <td class="right mono"><%= sh.counted_cash !== null ? num(sh.counted_cash) : '—' %></td>
+          <td class="right mono <%= sh.difference !== null && Number(sh.difference) !== 0 ? 'text-red strong' : '' %>"><%= sh.difference !== null ? num(sh.difference) : '—' %></td>
+          <td><span class="badge <%= sh.status === 'open' ? 'blue' : 'green' %>"><%= sh.status === 'open' ? 'Đang mở' : 'Đã chốt' %></span></td>
+          <td class="right"><a class="btn btn-sm" href="<%= url('/reports/shift/' + sh.shift_id) %>"><%- icon('search') %></a></td>
+        </tr>
+      <% } %>
+      <% if (!shifts.length) { %><tr><td colspan="10" class="empty">Chưa có ca trong ngày.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<dialog class="modal" id="dlg-open-shift">
+  <form method="post" action="<%= url('/reports/shift/open') %>">
+    <%- csrfField %>
+    <div class="m-head"><h2>Mở ca làm việc</h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="field"><label>Tiền mặt đầu ca (₫)</label><input class="input mono" type="number" min="0" step="1000" name="opening_cash" value="500000"></div>
+      <div class="alert info small"><%- icon('info') %> Nhập số tiền lẻ đầu ca bàn giao từ ca trước. Con số này dùng để tính chênh lệch khi chốt ca.</div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Huỷ</button><button class="btn btn-primary" type="submit">Mở ca</button></div>
+  </form>
+</dialog>
+
+<% if (currentShift) { %>
+<dialog class="modal" id="dlg-close-shift">
+  <form method="post" action="<%= url('/reports/shift/close') %>">
+    <%- csrfField %>
+    <input type="hidden" name="shift_id" value="<%= currentShift.shift_id %>">
+    <div class="m-head"><h2>Chốt ca #<%= currentShift.shift_id %></h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="grid-2">
+        <div class="field"><label>Tiền đầu ca</label><input class="input mono" value="<%= num(currentShift.opening_cash) %>" disabled></div>
+        <div class="field"><label>Dự kiến trong két được tính tự động</label><input class="input mono" placeholder="≈ tiền mặt đã thu + đầu ca" disabled></div>
+      </div>
+      <div class="field"><label>Số tiền mặt thực đếm (₫)</label><input class="input mono" type="number" min="0" step="5000" name="counted_cash" required></div>
+      <div class="field"><label>Ghi chú đối soát</label><textarea class="textarea" name="note" rows="2" placeholder="VD: Khớp quỹ, hoặc ghi rõ chênh lệch"></textarea></div>
+      <div class="alert warn small"><%- icon('alert') %> Chỉ chốt ca sau khi đã kiểm tra hóa đơn huỷ và phiếu trả hàng.</div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Huỷ</button><button class="btn btn-dark" type="submit">Chốt ca & in</button></div>
+  </form>
+</dialog>
+<% } %>

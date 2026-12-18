@@ -1,0 +1,40 @@
+<div class="page-head">
+  <div class="row center-y" style="gap:12px">
+    <a class="btn btn-ghost btn-icon" href="<%= url('/reports') %>"><%- icon('back') %></a>
+    <div>
+      <h1>Ca #<%= shift.shift_id %> · <%= shift.full_name %></h1>
+      <div class="sub">Máy POS #<%= shift.terminal_no %> · Mở <%= formatDateTime(shift.opened_at, 'd/m/Y H:i') %><%= shift.closed_at ? ' · Chốt ' + formatDateTime(shift.closed_at, 'H:i d/m/Y') : '' %></div>
+    </div>
+  </div>
+  <span class="badge <%= shift.status === 'open' ? 'blue' : 'green' %>" style="align-self:center;padding:8px 12px"><%= shift.status === 'open' ? 'Đang mở' : 'Đã chốt' %></span>
+</div>
+
+<div class="grid-4 mb-3">
+  <div class="card stat blue"><div class="card-body"><div class="row between center-y"><div class="label">Tiền đầu ca</div><span class="stat-ic"><%- icon('cash') %></span></div><div class="value mono"><%= money(shift.opening_cash) %></div></div></div>
+  <div class="card stat ink"><div class="card-body"><div class="row between center-y"><div class="label">Tiền mặt đã thu</div><span class="stat-ic"><%- icon('receipt') %></span></div><div class="value mono"><%= money(cash) %></div></div></div>
+  <div class="card stat yellow"><div class="card-body"><div class="row between center-y"><div class="label">Dự kiến trong két</div><span class="stat-ic"><%- icon('chart') %></span></div><div class="value mono"><%= money(expected) %></div></div></div>
+  <div class="card stat <%= (shift.difference !== null && Number(shift.difference) !== 0) ? 'red' : 'blue' %>"><div class="card-body"><div class="row between center-y"><div class="label">Chênh lệch</div><span class="stat-ic"><%- icon('alert') %></span></div><div class="value mono"><%= shift.difference !== null ? money(shift.difference) : '—' %></div><div class="meta">Thực đếm: <%= shift.counted_cash !== null ? money(shift.counted_cash) : '—' %></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Giao dịch trong ca</h2><span class="badge outline mono"><%= transactions.length %> giao dịch</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Bill</th><th>Thời gian</th><th>Bàn</th><th class="right">Tổng tiền</th><th>Hình thức</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody>
+      <% for (const tx of transactions) { %>
+        <tr>
+          <td class="mono strong"><%= tx.bill_no || ('TMP-' + String(tx.sale_id).padStart(4, '0')) %></td>
+          <td class="small"><%= formatDateTime(tx.created_at, 'H:i d/m') %></td>
+          <td><%= tx.table_code || '—' %></td>
+          <td class="right mono"><%= money(tx.total_amount) %></td>
+          <td><%= tx.payment_type ? paymentLabel(tx.payment_type) : '—' %></td>
+          <td><span class="badge <%= tx.status === 'paid' ? 'green' : (tx.status === 'void' ? 'red' : 'blue') %>"><%= statusLabel(tx.status) %></span></td>
+          <td class="right"><a class="btn btn-sm" href="<%= url('/history/' + tx.sale_id) %>"><%- icon('search') %></a></td>
+        </tr>
+      <% } %>
+      <% if (!transactions.length) { %><tr><td colspan="7" class="empty">Ca chưa có giao dịch.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

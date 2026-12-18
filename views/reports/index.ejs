@@ -1,0 +1,76 @@
+<div class="page-head">
+  <div>
+    <h1><%= t('nav.reports') %></h1>
+    <div class="sub">Theo dõi doanh thu, chốt ca (Z/X) và theo dõi KPI nhân viên theo đúng quy trình SOP.</div>
+  </div>
+  <div class="row" style="gap:8px">
+    <a class="btn" href="<%= url('/reports/shift') %>"><%- icon('clock-list') %> Báo cáo kết ca</a>
+    <a class="btn btn-primary" href="<%= url('/reports/sales') %>"><%- icon('chart') %> Doanh thu chi tiết</a>
+  </div>
+</div>
+
+<div class="grid-4 mb-3">
+  <div class="card stat blue"><div class="card-body"><div class="row between center-y"><div class="label">Doanh thu hôm nay</div><span class="stat-ic"><%- icon('cash') %></span></div><div class="value mono"><%= money(summary.totals.total) %></div><div class="meta"><%= summary.totals.bills %> bill đã thanh toán</div></div></div>
+  <div class="card stat ink"><div class="card-body"><div class="row between center-y"><div class="label">Doanh thu thuần</div><span class="stat-ic"><%- icon('chart') %></span></div><div class="value mono"><%= money(summary.net) %></div><div class="meta">Đã trừ phiếu trả hàng</div></div></div>
+  <div class="card stat yellow"><div class="card-body"><div class="row between center-y"><div class="label">Chiết khấu</div><span class="stat-ic"><%- icon('receipt') %></span></div><div class="value mono"><%= money(summary.totals.discount) %></div><div class="meta">Thuế VAT <%= money(summary.totals.vat) %></div></div></div>
+  <div class="card stat red"><div class="card-body"><div class="row between center-y"><div class="label">Hủy / Trả hàng</div><span class="stat-ic"><%- icon('alert') %></span></div><div class="value mono"><%= summary.voids %> / <%= summary.returns %></div><div class="meta"><%= money(summary.void_amount + summary.return_amount) %> cần đối soát</div></div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Doanh thu theo nhân viên (hôm nay)</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Nhân viên</th><th class="right">Bill</th><th class="right">Tổng doanh thu</th></tr></thead>
+        <tbody>
+        <% for (const s of summary.staff) { %>
+          <tr><td class="strong"><%= s.full_name %></td><td class="right mono"><%= s.bills %></td><td class="right mono strong"><%= money(s.total) %></td></tr>
+        <% } %>
+        <% if (!summary.staff.length) { %><tr><td colspan="3" class="empty">Chưa có giao dịch hôm nay.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Hình thức thanh toán (hôm nay)</h2></div>
+    <div class="card-body stack" style="gap:10px">
+      <% for (const p of summary.pay) { %>
+        <div class="row between center-y">
+          <span><%= paymentLabel(p.payment_type) %> <span class="muted small">· <%= p.cnt %> bill</span></span>
+          <b class="mono"><%= money(p.total) %></b>
+        </div>
+      <% } %>
+      <% if (!summary.pay.length) { %><div class="empty">Chưa có giao dịch.</div><% } %>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-head">
+    <h2>Lịch sử ca làm việc</h2>
+    <a class="btn btn-sm btn-ghost" href="<%= url('/reports/shift') %>">Quản lý ca</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Ca</th><th>Nhân viên</th><th>Máy</th><th>Mở ca</th><th>Chốt ca</th><th class="right">Tiền đầu ca</th><th class="right">Tiền cuối ca</th><th class="right">Chênh lệch</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody>
+      <% for (const sh of shifts) { %>
+        <tr>
+          <td class="mono">#<%= sh.shift_id %></td>
+          <td><%= sh.full_name %></td>
+          <td class="mono">#<%= sh.terminal_no %></td>
+          <td class="small"><%= formatDateTime(sh.opened_at, 'd/m H:i') %></td>
+          <td class="small"><%= sh.closed_at ? formatDateTime(sh.closed_at, 'd/m H:i') : '—' %></td>
+          <td class="right mono"><%= num(sh.opening_cash) %></td>
+          <td class="right mono"><%= sh.closing_cash !== null ? num(sh.closing_cash) : '—' %></td>
+          <td class="right mono <%= sh.difference !== null && Number(sh.difference) !== 0 ? 'text-red strong' : '' %>"><%= sh.difference !== null ? num(sh.difference) : '—' %></td>
+          <td><span class="badge <%= sh.status === 'open' ? 'blue' : 'green' %>"><%= sh.status === 'open' ? 'Đang mở' : 'Đã chốt' %></span></td>
+          <td class="right"><a class="btn btn-sm" href="<%= url('/reports/shift/' + sh.shift_id) %>"><%- icon('search') %> Xem</a></td>
+        </tr>
+      <% } %>
+      <% if (!shifts.length) { %><tr><td colspan="10" class="empty">Chưa có ca nào.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

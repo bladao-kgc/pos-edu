@@ -1,0 +1,360 @@
+<%
+const demoAccounts = [
+  { username: 'admin', role: 'admin', color: '#d92d20' },
+  { username: 'manager', role: 'manager', color: '#f5b301' },
+  { username: 'cashier', role: 'cashier', color: '#0a84ff' },
+];
+%>
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><%= t('auth.title') %> · POSEDU · <%= t('app.school') %></title>
+<meta name="theme-color" content="#0A84FF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="POSEDU">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<%= asset('css/pos.css') %>">
+<link rel="icon" type="image/png" sizes="32x32" href="<%= asset('img/brand/favicon-32.png') %>">
+<link rel="icon" type="image/png" sizes="16x16" href="<%= asset('img/brand/favicon-16.png') %>">
+<link rel="apple-touch-icon" sizes="180x180" href="<%= asset('img/brand/apple-touch-icon.png') %>">
+<link rel="manifest" href="<%= asset('manifest.webmanifest') %>">
+</head>
+<body class="auth-body">
+<div class="auth-canvas">
+  <!-- Geometric decorative accents matching the POSEDU blue canvas -->
+  <div class="auth-bg-decor" aria-hidden="true">
+    <div class="auth-chevrons">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="auth-dots">
+      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="auth-pill auth-pill-top"></div>
+    <div class="auth-pill auth-pill-tr-main"></div>
+    <div class="auth-pill auth-pill-tr-soft"></div>
+    <div class="auth-pill auth-pill-bl-main"></div>
+    <div class="auth-pill auth-pill-bl-soft"></div>
+    <div class="auth-pill auth-pill-br-main"></div>
+    <div class="auth-pill auth-pill-br-soft"></div>
+    <div class="auth-diamond-br"></div>
+  </div>
+
+  <main class="auth-stage">
+    <!-- Left hospitality & training visual collage inside chamfered hexagon -->
+    <section class="auth-showcase" aria-label="<%= t('app.school') %>">
+      <div class="auth-hex-wrap">
+        <svg class="auth-hex-svg" viewBox="0 0 560 560" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="POSEDU F&B & Hotel Training Illustration">
+          <defs>
+            <linearGradient id="hexSky" x1="80" y1="60" x2="480" y2="500" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#E7F2FF"/>
+              <stop offset="55%" stop-color="#D4E8FF"/>
+              <stop offset="100%" stop-color="#F2F8FF"/>
+            </linearGradient>
+            <linearGradient id="laptopBody" x1="150" y1="310" x2="410" y2="490" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#3B4D6B"/>
+              <stop offset="100%" stop-color="#1E2B42"/>
+            </linearGradient>
+            <linearGradient id="laptopBase" x1="110" y1="470" x2="450" y2="505" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#DCE7F7"/>
+              <stop offset="50%" stop-color="#B9CCE6"/>
+              <stop offset="100%" stop-color="#90A9CD"/>
+            </linearGradient>
+            <linearGradient id="bookBlue" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#228BFF"/>
+              <stop offset="100%" stop-color="#0060DF"/>
+            </linearGradient>
+            <linearGradient id="leafTeal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#42D3C8"/>
+              <stop offset="100%" stop-color="#0D949E"/>
+            </linearGradient>
+            <clipPath id="hexClip">
+              <path d="M242 62 C265 48 295 48 318 62 L462 146 C485 160 500 185 500 212 L500 356 C500 383 485 408 462 422 L318 506 C295 520 265 520 242 506 L98 422 C75 408 60 383 60 356 L60 212 C60 185 75 160 98 146 Z"/>
+            </clipPath>
+            <filter id="tileShadow" x="-20%" y="-20%" width="140%" height="150%">
+              <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0A58CA" flood-opacity="0.16"/>
+            </filter>
+          </defs>
+
+          <!-- Outer blue chamfered orbit arcs -->
+          <path d="M40 318 L40 202 C40 172 56 144 82 129 L224 46 C244 35 268 35 288 44" stroke="#0072FF" stroke-width="4" stroke-linecap="round"/>
+          <path d="M254 532 C276 540 301 538 322 526 L466 442 C494 426 512 396 514 363" stroke="#0072FF" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- Clipped Hex Scene -->
+          <g clip-path="url(#hexClip)">
+            <rect x="40" y="40" width="480" height="500" fill="url(#hexSky)"/>
+            <!-- Soft glowing sun / sky backdrop -->
+            <circle cx="315" cy="185" r="145" fill="#FFFFFF" fill-opacity="0.58"/>
+            <circle cx="170" cy="240" r="110" fill="#B5D8FF" fill-opacity="0.35"/>
+
+            <!-- Soft campus building silhouette in background -->
+            <g opacity="0.42">
+              <rect x="70" y="218" width="120" height="175" rx="6" fill="#C4DCF8"/>
+              <rect x="295" y="182" width="195" height="215" rx="8" fill="#BBD6F6"/>
+              <rect x="315" y="205" width="26" height="22" rx="3" fill="#E8F2FF"/>
+              <rect x="352" y="205" width="26" height="22" rx="3" fill="#E8F2FF"/>
+              <rect x="389" y="205" width="26" height="22" rx="3" fill="#E8F2FF"/>
+              <rect x="426" y="205" width="26" height="22" rx="3" fill="#E8F2FF"/>
+              <rect x="315" y="242" width="26" height="22" rx="3" fill="#E8F2FF"/>
+              <rect x="352" y="242" width="26" height="22" rx="3" fill="#E8F2FF"/>
+              <rect x="389" y="242" width="26" height="22" rx="3" fill="#E8F2FF"/>
+              <rect x="426" y="242" width="26" height="22" rx="3" fill="#E8F2FF"/>
+            </g>
+
+            <!-- Desk horizon -->
+            <rect x="40" y="458" width="480" height="82" fill="#E5EFFB"/>
+
+            <!-- Potted plant on left -->
+            <g>
+              <path d="M98 395 C80 355 70 330 62 308" stroke="#0B828E" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M104 395 C102 348 100 315 104 282" stroke="#0B828E" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M110 395 C124 358 136 334 150 318" stroke="#0B828E" stroke-width="3.5" stroke-linecap="round"/>
+              <ellipse cx="66" cy="310" rx="22" ry="11" transform="rotate(-32 66 310)" fill="url(#leafTeal)"/>
+              <ellipse cx="105" cy="285" rx="14" ry="26" fill="#2BC0B9"/>
+              <ellipse cx="144" cy="322" rx="22" ry="11" transform="rotate(24 144 322)" fill="#18A3AC"/>
+              <ellipse cx="83" cy="350" rx="19" ry="10" transform="rotate(-18 83 350)" fill="#4ED9CE"/>
+              <ellipse cx="129" cy="356" rx="18" ry="9" transform="rotate(15 129 356)" fill="#2BC0B9"/>
+              <path d="M84 394 L124 394 L118 432 L90 432 Z" fill="#DDE9F8" stroke="#B7CDE8" stroke-width="2"/>
+            </g>
+
+            <!-- Pen holder on right -->
+            <g>
+              <rect x="415" y="376" width="6" height="44" rx="3" transform="rotate(-8 415 376)" fill="#237BFF"/>
+              <rect x="428" y="368" width="7" height="52" rx="3.5" fill="#0B5ED7"/>
+              <rect x="441" y="378" width="6" height="42" rx="3" transform="rotate(10 441 378)" fill="#5CA8FF"/>
+              <rect x="408" y="408" width="44" height="54" rx="8" fill="#4BA3FF"/>
+              <rect x="408" y="408" width="44" height="10" rx="4" fill="#1D7BFF"/>
+            </g>
+
+            <!-- Open Laptop showcasing 5-Star Hotel -->
+            <g>
+              <!-- Screen frame -->
+              <rect x="136" y="302" width="268" height="172" rx="14" transform="rotate(-2 270 388)" fill="url(#laptopBody)"/>
+              <!-- Screen display -->
+              <rect x="148" y="313" width="244" height="148" rx="8" transform="rotate(-2 270 387)" fill="#FFFFFF"/>
+              <!-- Sky inside laptop screen -->
+              <rect x="154" y="318" width="232" height="114" rx="6" transform="rotate(-2 270 375)" fill="#EDF5FF"/>
+
+              <!-- Hotel graphic inside laptop -->
+              <g transform="rotate(-2 270 387)">
+                <!-- Side greenery -->
+                <circle cx="192" cy="404" r="14" fill="#43B581"/>
+                <circle cx="204" cy="410" r="11" fill="#2E9D6B"/>
+                <circle cx="348" cy="404" r="14" fill="#43B581"/>
+                <circle cx="336" cy="410" r="11" fill="#2E9D6B"/>
+                <!-- Hotel building -->
+                <rect x="206" y="346" width="128" height="76" rx="4" fill="#FFFFFF" stroke="#B7CFF0" stroke-width="2"/>
+                <rect x="206" y="346" width="128" height="11" rx="3" fill="#0A84FF"/>
+                <!-- HOTEL sign -->
+                <rect x="234" y="325" width="72" height="21" rx="6" fill="#0066FF"/>
+                <text x="270" y="339.5" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, sans-serif" font-size="11.5" font-weight="800" letter-spacing="1">HOTEL</text>
+                <!-- Hotel windows -->
+                <rect x="218" y="365" width="14" height="14" rx="2" fill="#4DA3FF"/>
+                <rect x="240" y="365" width="14" height="14" rx="2" fill="#FCD34D"/>
+                <rect x="286" y="365" width="14" height="14" rx="2" fill="#4DA3FF"/>
+                <rect x="308" y="365" width="14" height="14" rx="2" fill="#FCD34D"/>
+                <rect x="218" y="388" width="14" height="14" rx="2" fill="#FCD34D"/>
+                <rect x="240" y="388" width="14" height="14" rx="2" fill="#4DA3FF"/>
+                <rect x="286" y="388" width="14" height="14" rx="2" fill="#FCD34D"/>
+                <rect x="308" y="388" width="14" height="14" rx="2" fill="#4DA3FF"/>
+                <!-- Canopy entrance -->
+                <rect x="256" y="394" width="28" height="28" rx="3" fill="#0A84FF"/>
+                <rect x="262" y="401" width="16" height="21" rx="2" fill="#DCEEFF"/>
+                <!-- 5 Gold Stars -->
+                <g fill="#FBBF24">
+                  <path d="M222 436 l2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z"/>
+                  <path d="M246 436 l2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z"/>
+                  <path d="M270 436 l2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z"/>
+                  <path d="M294 436 l2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z"/>
+                  <path d="M318 436 l2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z"/>
+                </g>
+              </g>
+
+              <!-- Laptop Keyboard Base -->
+              <path d="M112 468 L434 457 L454 484 C456 490 451 495 444 495 L108 506 C101 506 96 501 98 495 Z" fill="url(#laptopBase)"/>
+              <rect x="234" y="476" width="84" height="6" rx="3" transform="rotate(-2 276 479)" fill="#6C84AA"/>
+            </g>
+
+            <!-- Stacked Blue Textbooks bottom-left -->
+            <g>
+              <rect x="74" y="418" width="116" height="28" rx="7" fill="url(#bookBlue)"/>
+              <rect x="86" y="425" width="98" height="14" rx="4" fill="#FFFFFF"/>
+              <rect x="64" y="446" width="128" height="32" rx="8" fill="#1C7BFF"/>
+              <rect x="78" y="454" width="108" height="16" rx="4" fill="#E8F2FF"/>
+            </g>
+          </g>
+
+          <!-- 4 Floating White Hospitality Icon Tiles matching the mockup -->
+          <!-- 1. Cloche Dome -->
+          <g filter="url(#tileShadow)" transform="translate(88 182)">
+            <rect width="74" height="74" rx="18" fill="#FFFFFF"/>
+            <path d="M37 22 c0-2 1.5-3.5 3.5-3.5 M37 22 v3" stroke="#0066FF" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M31 19 c0-2 1.8-3 1.8-5 M43 19 c0-2 1.8-3 1.8-5" stroke="#5CA8FF" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M20 46 c0-10 7.6-18 17-18 s17 8 17 18 Z" fill="#0066FF"/>
+            <path d="M27 36 c1.5-2.8 4.2-4.6 7-5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="16" y="49" width="42" height="5.5" rx="2.75" fill="#0066FF"/>
+          </g>
+
+          <!-- 2. Chef Hat & Cutlery -->
+          <g filter="url(#tileShadow)" transform="translate(184 126)">
+            <rect width="78" height="78" rx="19" fill="#FFFFFF"/>
+            <path d="M27 34 c-3.5 0-6-2.7-6-6 0-3.3 2.5-6 6-6 1.5-4 5.5-6.5 12-6.5s10.5 2.5 12 6.5c3.5 0 6 2.7 6 6 0 3.3-2.5 6-6 6 v8 H27 v-8 z" stroke="#0066FF" stroke-width="2.6" stroke-linejoin="round" fill="#F0F7FF"/>
+            <path d="M27 40 h24" stroke="#0066FF" stroke-width="2.4"/>
+            <path d="M28 63 L50 47 M50 63 L28 47" stroke="#0066FF" stroke-width="2.8" stroke-linecap="round"/>
+            <ellipse cx="49" cy="48" rx="3.4" ry="4.8" transform="rotate(42 49 48)" fill="#0066FF"/>
+          </g>
+
+          <!-- 3. Hotel Roof + Star + Bed -->
+          <g filter="url(#tileShadow)" transform="translate(278 192)">
+            <rect width="76" height="76" rx="18" fill="#FFFFFF"/>
+            <path d="M16 32 L38 17 L60 32" stroke="#0066FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M38 23 l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#FBBF24"/>
+            <path d="M20 55 V38 M56 55 V45 M20 50 h36" stroke="#0066FF" stroke-width="3" stroke-linecap="round"/>
+            <rect x="23" y="42" width="9" height="5" rx="2" fill="#0066FF"/>
+            <path d="M34 42 h16 c3 0 5 2 5 5 v2 H34 Z" fill="#0066FF"/>
+          </g>
+
+          <!-- 4. Service Bell -->
+          <g filter="url(#tileShadow)" transform="translate(332 288)">
+            <rect width="72" height="72" rx="18" fill="#FFFFFF"/>
+            <path d="M36 16 v4 M26 20 l2.5 3 M46 20 l-2.5 3" stroke="#0066FF" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M33 26 h6 M36 26 v3" stroke="#0066FF" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M20 47 c0-9.5 7.2-17 16-17 s16 7.5 16 17 Z" fill="#0066FF"/>
+            <path d="M26 39 c1.5-2.4 3.5-4 6-4.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+            <rect x="16" y="49" width="40" height="5.5" rx="2.75" fill="#0066FF"/>
+          </g>
+        </svg>
+      </div>
+      <div class="auth-school-caption">
+        <span class="strong"><%= t('app.school') %></span> · <span><%= storeName %></span>
+      </div>
+    </section>
+
+    <!-- Right elevated POSEDU Login Card -->
+    <section class="auth-card-wrap">
+      <div class="auth-login-card">
+        <div class="auth-lang-corner">
+          <a class="auth-lang-btn" href="<%= url('/lang/' + (lang === 'vi' ? 'en' : 'vi')) %>" title="<%= t('lang.switch') %>">
+            <%- icon('globe') %> <span><%= lang === 'vi' ? 'EN' : 'VI' %></span>
+          </a>
+        </div>
+
+        <div class="auth-card-brand">
+          <div class="auth-wordmark-row">
+            <svg class="auth-cap-mark" width="52" height="44" viewBox="0 0 64 54" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M32 4 L60 16 L32 28 L4 16 Z" fill="#006BFF"/>
+              <path d="M16 23 V32 C16 36.5 23.2 40 32 40 C40.8 40 48 36.5 48 32 V23 L32 30 Z" fill="#0A84FF"/>
+              <path d="M56 18 V31" stroke="#006BFF" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="56" cy="33" r="2.6" fill="#006BFF"/>
+              <path d="M8 40 C16 38.5 25 41.5 32 47 C39 41.5 48 38.5 56 40 V48 C48 46.5 39 49 32 52 C25 49 16 46.5 8 48 Z" fill="#1D7BFF" fill-opacity="0.22" stroke="#006BFF" stroke-width="2.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="auth-wordmark">POSEDU</span>
+          </div>
+          <p class="auth-brand-sub"><%= t('auth.subtitle') %></p>
+          <p class="auth-brand-school"><%= t('app.school') %></p>
+        </div>
+
+        <h1 class="auth-heading"><%= t('auth.title') %></h1>
+
+        <% for (const f of flashes()) { %>
+          <div class="alert <%= f.type %> mb-2"><%- icon(f.type === 'success' ? 'check' : (f.type === 'error' ? 'alert' : 'info')) %><div><%= f.message %></div></div>
+        <% } %>
+
+        <form method="post" action="<%= url('/login') %>" class="auth-form" data-once>
+          <%- csrfField %>
+          <div class="auth-input-box">
+            <span class="auth-input-icon" aria-hidden="true"><%- icon('user') %></span>
+            <input class="auth-input" id="username" name="username" value="<%= old('username') %>" placeholder="<%= t('auth.username') %>" aria-label="<%= t('auth.username') %>" autocomplete="username" required autofocus>
+          </div>
+
+          <div class="auth-input-box">
+            <span class="auth-input-icon" aria-hidden="true"><%- icon('lock') %></span>
+            <input class="auth-input has-toggle" id="password" name="password" type="password" placeholder="<%= t('auth.password') %>" aria-label="<%= t('auth.password') %>" autocomplete="current-password" required>
+            <button type="button" class="auth-eye-btn" id="toggle-password" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false">
+              <span data-eye-show><%- icon('eye') %></span>
+              <span data-eye-hide class="hidden"><%- icon('eye-off') %></span>
+            </button>
+          </div>
+
+          <div class="auth-form-row">
+            <label class="auth-remember">
+              <input type="checkbox" name="remember" value="1">
+              <span><%= t('auth.remember') %></span>
+            </label>
+            <button type="button" class="auth-forgot-link" data-open="dlg-forgot"><%= t('auth.forgot') %></button>
+          </div>
+
+          <button class="auth-submit-btn" type="submit">
+            <span><%= t('auth.login') %></span>
+            <%- icon('arrow-right') %>
+          </button>
+        </form>
+
+        <p class="auth-bottom-help"><%= t('auth.forgot_hint') %></p>
+
+        <div class="auth-demo-strip">
+          <div class="auth-demo-head">
+            <span><%= t('auth.demo_accounts') %></span>
+            <span class="mono">Abc@12345</span>
+          </div>
+          <div class="auth-demo-grid">
+            <% for (const acc of demoAccounts) { %>
+              <button type="button" class="auth-demo-btn" onclick="document.getElementById('username').value='<%= acc.username %>';document.getElementById('password').value='Abc@12345';document.getElementById('password').focus();">
+                <span class="role-dot" style="background:<%= acc.color %>"></span>
+                <span class="mono strong"><%= acc.username %></span>
+                <span class="tiny muted"><%= acc.role === 'admin' ? (lang === 'en' ? 'Admin' : 'Giảng viên') : acc.role === 'manager' ? 'RSM' : (lang === 'en' ? 'Cashier' : 'Thu ngân') %></span>
+              </button>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog class="modal" id="dlg-forgot">
+  <div class="m-head">
+    <h2><%= t('auth.forgot_title') %></h2>
+    <button type="button" class="close-x" data-close aria-label="<%= t('common.close') %>">×</button>
+  </div>
+  <div class="m-body">
+    <div class="alert info">
+      <%- icon('info') %>
+      <div><%= t('auth.forgot_body') %></div>
+    </div>
+    <div class="small muted">
+      <%= t('app.school') %> · <%= storeName %> · <span class="mono">Abc@12345</span>
+    </div>
+  </div>
+  <div class="m-foot">
+    <button type="button" class="btn btn-primary" data-close><%= t('common.close') %></button>
+  </div>
+</dialog>
+
+<script src="<%= asset('js/app.js') %>"></script>
+<script>
+(function () {
+  var pwd = document.getElementById('password');
+  var btn = document.getElementById('toggle-password');
+  if (!pwd || !btn) return;
+  var eyeShow = btn.querySelector('[data-eye-show]');
+  var eyeHide = btn.querySelector('[data-eye-hide]');
+  btn.addEventListener('click', function () {
+    var hidden = pwd.type === 'password';
+    pwd.type = hidden ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+    if (eyeShow && eyeHide) {
+      eyeShow.classList.toggle('hidden', hidden);
+      eyeHide.classList.toggle('hidden', !hidden);
+    }
+    pwd.focus();
+  });
+})();
+</script>
+</body>
+</html>

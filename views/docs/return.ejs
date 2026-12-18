@@ -1,0 +1,58 @@
+<%
+const docId = 'TH-' + (sale.bill_no || '');
+%>
+<div class="doc">
+  <div class="doc-head">
+    <div>
+      <div class="store-name"><%= storeName %></div>
+      <div><%= storeAddr %></div>
+      <div>Điện thoại: <%= storePhone %></div>
+    </div>
+    <div style="text-align:right">
+      <div class="doc-title">Phiếu đổi trả hàng</div>
+      <div class="tiny">Mẫu R50062 · SOP-HDV-01</div>
+      <div class="mono" style="font-size:13px">Mã chứng từ: <b><%= docId %></b></div>
+    </div>
+  </div>
+
+  <div class="doc-meta">
+    <div class="kv"><span>Ngày lập</span><b><%= formatDateTime(sale.created_at, 'd/m/Y H:i') %></b></div>
+    <div class="kv"><span>Người lập</span><b><%= sale.staff %></b></div>
+    <div class="kv"><span>Bill gốc</span><b><%= orig?.bill_no || '—' %></b></div>
+    <div class="kv"><span>Ngày bán gốc</span><b><%= orig?.paid_at ? formatDateTime(orig.paid_at, 'd/m/Y H:i') : '—' %></b></div>
+    <div class="kv"><span>Store No. / POS No.</span><b>001 / <%= sale.terminal_no %></b></div>
+    <div class="kv"><span>Transaction No.</span><b><%= orig?.transaction_no || 0 %></b></div>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:40px">STT</th><th>Mặt hàng trả</th><th class="right" style="width:50px">SL</th><th class="right" style="width:90px">Đơn giá</th><th class="right" style="width:110px">Thành tiền</th></tr></thead>
+    <tbody>
+    <% items.forEach((it, i) => { %>
+      <tr>
+        <td class="right"><%= i + 1 %></td>
+        <td><b><%= it.name_vi %></b><div class="tiny" style="color:#8a6100"><%= it.modifier_note || '' %></div></td>
+        <td class="right mono"><%= num(it.quantity) %></td>
+        <td class="right mono neg">-<%= num(Math.abs(it.unit_price)) %></td>
+        <td class="right mono neg">-<%= num(Math.abs(it.quantity * it.unit_price)) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+
+  <div class="doc-total">
+    <div class="line"><span>Tổng tiền hoàn trả</span><b class="mono neg"><%= money(Math.abs(sale.total_amount)) %></b></div>
+    <div class="line"><span>Hình thức hoàn</span><b><%= paymentLabel(orig?.payment_type || 'cash') %></b></div>
+  </div>
+
+  <p class="small" style="margin-top:14px">Ghi chú: Số lượng và thành tiền của phiếu trả được ghi âm để đối soát doanh thu cuối ca. Phiếu được lập sau khi Quản lý ca (RSM) phê duyệt.</p>
+
+  <div class="doc-sign">
+    <div><div class="role">Khách hàng</div><div class="space"></div><div>(Ký, ghi rõ họ tên)</div></div>
+    <div><div class="role">Quản lý ca (RSM)</div><div class="space"></div><div class="mono"><%= sale.staff %></div></div>
+  </div>
+
+  <div class="doc-foot">
+    <div>Mã QR đối soát · <%= docId %></div>
+    <div class="qr"><%- qrSvg(docId) %></div>
+  </div>
+</div>

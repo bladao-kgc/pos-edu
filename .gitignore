@@ -5,6 +5,7 @@ storage/*.sqlite-*
 storage/logs/
 vendor/
 node_modules/
+dist/
 .idea/
 .vscode/
 *.zip

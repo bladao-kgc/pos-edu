@@ -1,0 +1,85 @@
+<%
+const payRows = {};
+for (const p of summary.pay) payRows[p.payment_type] = p;
+const payKeys = ['cash', 'card_domestic', 'card_intl', 'transfer', 'room'];
+const grand = summary.staff.reduce((a, s) => a + Number(s.total || 0), 0);
+const zCode = 'Z' + date.replace(/-/g, '').slice(2) + terminal;
+%>
+<div class="doc">
+  <div class="doc-head">
+    <div>
+      <div class="store-name"><%= storeName %></div>
+      <div><%= storeAddr %></div>
+      <div>Điện thoại: <%= storePhone %></div>
+    </div>
+    <div style="text-align:right">
+      <div class="doc-title">Báo cáo thu tiền kết ca</div>
+      <div class="tiny">Mẫu R50065 · Báo cáo Z/X · SOP-HDV-01</div>
+      <div class="mono" style="font-size:13px">Ngày: <b><%= formatDateTime(date, 'd/m/Y') %></b></div>
+    </div>
+  </div>
+
+  <div class="doc-meta">
+    <div class="kv"><span>Máy POS (Terminal No.)</span><b>#<%= terminal %></b></div>
+    <div class="kv"><span>Cửa hàng (Store No.)</span><b>001 · <%= storeName %></b></div>
+    <div class="kv"><span>Thời gian in báo cáo</span><b><%= formatDateTime(new Date().toISOString(), 'd/m/Y H:i:s') %></b></div>
+    <div class="kv"><span>Người in</span><b><%= user?.full_name || '' %></b></div>
+  </div>
+
+  <h3 style="margin:14px 0 8px">A. Doanh thu theo hình thức thanh toán</h3>
+  <table>
+    <thead><tr><th>Hình thức</th><th class="right">Số bill</th><th class="right">Doanh thu (₫)</th></tr></thead>
+    <tbody>
+    <% for (const k of payKeys) { const r = payRows[k] || null; %>
+      <tr>
+        <td><%= paymentLabel(k) %></td>
+        <td class="right mono"><%= r ? r.cnt : 0 %></td>
+        <td class="right mono"><%= num(r ? r.total : 0) %></td>
+      </tr>
+    <% } %>
+    </tbody>
+    <tfoot>
+      <tr><td class="strong">Tổng doanh thu</td><td class="right mono strong"><%= summary.totals.bills %></td><td class="right mono strong" style="font-size:15px"><%= num(grand) %></td></tr>
+    </tfoot>
+  </table>
+
+  <h3 style="margin:16px 0 8px">B. Doanh số theo nhân viên</h3>
+  <table>
+    <thead><tr><th>Nhân viên</th><th class="right">Số bill</th><th class="right">Tiền mặt</th><th class="right">Thẻ</th><th class="right">Chuyển khoản</th><th class="right">Tổng doanh thu</th></tr></thead>
+    <tbody>
+    <% for (const s of summary.staff) { %>
+      <tr>
+        <td><%= s.full_name %></td>
+        <td class="right mono"><%= s.bills %></td>
+        <td class="right mono"><%= num(s.cash) %></td>
+        <td class="right mono"><%= num(s.card) %></td>
+        <td class="right mono"><%= num(s.transfer) %></td>
+        <td class="right mono strong"><%= num(s.total) %></td>
+      </tr>
+    <% } %>
+    <% if (!summary.staff.length) { %><tr><td colspan="6" class="center">Không có giao dịch trong ngày.</td></tr><% } %>
+    </tbody>
+  </table>
+
+  <h3 style="margin:16px 0 8px">C. Kiểm soát nội bộ</h3>
+  <table>
+    <tbody>
+      <tr><td>Chiết khấu đã áp dụng</td><td class="right mono"><%= num(summary.totals.discount) %> ₫</td></tr>
+      <tr><td>Thuế GTGT (8%)</td><td class="right mono"><%= num(summary.totals.vat) %> ₫</td></tr>
+      <tr><td>Số hóa đơn huỷ</td><td class="right mono"><%= summary.voids %> · <%= num(summary.void_amount) %> ₫</td></tr>
+      <tr><td>Số phiếu trả hàng</td><td class="right mono"><%= summary.returns %> · -<%= num(summary.return_amount) %> ₫</td></tr>
+      <tr style="font-weight:800"><td>Doanh thu thuần</td><td class="right mono" style="font-size:15px"><%= num(summary.net) %> ₫</td></tr>
+    </tbody>
+  </table>
+
+  <div class="doc-sign">
+    <div><div class="role">Nhân viên kết ca</div><div class="space"></div><div class="mono"><%= user?.full_name || '' %></div></div>
+    <div><div class="role">Quản lý ca (RSM)</div><div class="space"></div><div>(Ký xác nhận)</div></div>
+    <div><div class="role">Kế toán</div><div class="space"></div><div>(Ký xác nhận)</div></div>
+  </div>
+
+  <div class="doc-foot">
+    <div>Mã QR tra cứu báo cáo kết ca · <%= zCode %></div>
+    <div class="qr"><%- qrSvg('Z' + date + terminal) %></div>
+  </div>
+</div>

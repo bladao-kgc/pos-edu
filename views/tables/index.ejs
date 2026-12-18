@@ -1,0 +1,231 @@
+<div class="page-head">
+  <div>
+    <h1><%= t('nav.tables') %></h1>
+    <div class="sub">Chọn bàn để mở hóa đơn, đặt trước, chuyển hoặc gộp bàn theo quy trình SOP.</div>
+  </div>
+  <div class="small muted">
+    <span><%= t('table.free') %>: <b class="text-ink"><%= Number(stats.free || 0) %></b></span>
+    · <span><%= t('table.occupied') %>: <b class="text-blue"><%= Number(stats.occupied || 0) %></b></span>
+    · <span><%= t('table.reserved') %>: <b class="text-yellow"><%= Number(stats.reserved || 0) %></b></span>
+    · <span><%= t('table.merged') %>: <b><%= Number(stats.merged || 0) %></b></span>
+  </div>
+</div>
+
+<div class="zone-tabs mb-3" role="tablist" aria-label="Khu vực bàn">
+  <button type="button" class="zone-tab active" data-zone-filter="all">Tất cả khu vực<span class="count mono"><%= areas.reduce((s, a) => s + ((byArea[a.area_id] || []).length), 0) %></span></button>
+  <% for (const a of areas) { const tables = byArea[a.area_id] || []; if (!tables.length) continue; %>
+    <button type="button" class="zone-tab" data-zone-filter="<%= a.area_id %>"><%= a.name_vi %><span class="count mono"><%= tables.length %></span></button>
+  <% } %>
+</div>
+
+<% for (const a of areas) { const tables = byArea[a.area_id] || []; if (!tables.length) continue; %>
+  <div class="card mb-3" data-zone-block="<%= a.area_id %>">
+    <div class="card-head">
+      <div>
+        <h2><%= a.name_vi %> <span class="muted small">· <%= a.name_en %></span></h2>
+        <div class="small muted"><%= tables.length %> bàn · <%= tables.reduce((s, t) => s + Number(t.capacity), 0) %> chỗ ngồi</div>
+      </div>
+      <a class="btn btn-sm btn-primary" href="<%= url('/tables') %>#area-<%= a.area_id %>"><%- icon('refresh') %> Làm mới</a>
+    </div>
+    <div class="card-body">
+      <div class="table-map" id="area-<%= a.area_id %>">
+        <% for (const tb of tables) { const status = String(tb.status); %>
+          <div class="table-card <%= status %>"
+               data-table-id="<%= tb.table_id %>"
+               data-table-code="<%= tb.table_code %>"
+               data-status="<%= status %>"
+               data-sale="<%= Number(tb.sale_id || 0) %>"
+               data-merged-into="<%= Number(tb.merged_into || 0) %>">
+            <div class="t-flag"><%= tableStatusLabel(status) %></div>
+            <% if (status === 'free' || (status === 'occupied' && tb.sale_id)) { %>
+              <button type="button" class="t-more" data-tbl-more aria-label="Thao tác bàn <%= tb.table_code %>" title="<%= status === 'free' ? 'Đặt trước' : 'Gộp bàn' %>">⋯</button>
+            <% } %>
+            <div>
+              <div class="t-code"><%= tb.table_code %></div>
+              <div class="t-meta"><%= tb.capacity %> chỗ<%= tb.note ? ' · ' + tb.note : '' %></div>
+            </div>
+            <div>
+              <% if (tb.sale_id) { %>
+                <div class="t-meta"><%- icon('users') %> <%= tb.guests %> khách · <%= tb.staff %></div>
+                <div class="t-meta tiny">Mở lúc <%= formatDateTime(tb.open_at, 'H:i') %></div>
+                <div class="t-amount mono"><%= money(tb.total_amount) %></div>
+              <% } else if (status === 'merged') { %>
+                <div class="t-meta">Đã ghép · xem bàn chính</div>
+              <% } else if (status === 'reserved') { %>
+                <div class="t-meta"><%= tb.note || 'Đã giữ bàn' %></div>
+              <% } else { %>
+                <div class="t-meta">Sẵn sàng đón khách</div>
+              <% } %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<dialog class="modal" id="dlg-open">
+  <form method="post" id="form-open" data-once>
+    <%- csrfField %>
+    <input type="hidden" name="table_code" id="open-code">
+    <div class="m-head"><h2>Mở hóa đơn <span class="text-blue" id="open-title"></span></h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="grid-2">
+        <div class="field"><label>Số khách</label><input class="input" type="number" name="guests" min="1" max="30" value="2"></div>
+        <div class="field"><label>Khách quen</label>
+          <select class="select" name="customer_id">
+            <option value="0">Khách lẻ (không tích điểm)</option>
+            <% for (const c of customers) { %>
+              <option value="<%= c.customer_id %>"><%= c.name %> · <%= c.phone || '' %></option>
+            <% } %>
+          </select>
+        </div>
+      </div>
+      <div class="alert info"><%- icon('info') %><div class="small">Sau khi mở, bạn sẽ được đưa tới màn hình gọi món. Món chỉ được gửi bếp khi bấm <b>Gửi bếp/bar</b>.</div></div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Huỷ</button><button class="btn btn-primary" type="submit">Mở bàn</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="dlg-reserve">
+  <form method="post" id="form-reserve" data-once>
+    <%- csrfField %>
+    <div class="m-head"><h2>Đặt trước <span class="text-blue" id="res-title"></span></h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="field"><label>Ghi chú (tên khách, giờ đến)</label><input class="input" name="note" placeholder="VD: Anh Nam – 19h00, 4 khách"></div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Huỷ</button><button class="btn btn-warn" type="submit">Giữ bàn</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="dlg-move">
+  <form method="post" id="form-move" data-once>
+    <%- csrfField %>
+    <div class="m-head"><h2>Chuyển bàn <span class="text-blue" id="move-title"></span></h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="field"><label>Bàn đích (đang trống)</label>
+        <select class="select" name="to_table" required>
+          <% for (const a of areas) { const areaTables = byArea[a.area_id] || []; %>
+            <optgroup label="<%= a.name_vi %>">
+            <% for (const t of areaTables) { if (t.status !== 'free') continue; %>
+              <option value="<%= t.table_id %>"><%= t.table_code %> · <%= t.capacity %> chỗ</option>
+            <% } %>
+            </optgroup>
+          <% } %>
+        </select>
+      </div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Huỷ</button><button class="btn btn-primary" type="submit">Chuyển bàn</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="dlg-merge">
+  <form method="post" id="form-merge" data-once>
+    <%- csrfField %>
+    <div class="m-head"><h2>Gộp bàn vào <span class="text-blue" id="merge-title"></span></h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="field"><label>Chọn bàn cần gộp (hóa đơn được chuyển sang bàn chính)</label>
+        <div class="stack" style="gap:8px;max-height:240px;overflow:auto">
+          <% for (const a of areas) { for (const t of (byArea[a.area_id] || [])) { if (t.status !== 'occupied') continue; %>
+            <label class="check"><input type="checkbox" name="source_tables[]" value="<%= t.table_id %>"> <span><b><%= t.table_code %></b> · <%= money(t.total_amount) %> · <%= t.guests %> khách</span></label>
+          <% } } %>
+        </div>
+      </div>
+      <div class="alert warn"><%- icon('alert') %><div class="small">Bàn đã gộp sẽ chuyển sang trạng thái <b>Ghép bàn</b> và hóa đơn được cộng vào bàn chính.</div></div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Huỷ</button><button class="btn btn-dark" type="submit">Gộp bàn</button></div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  const open = document.getElementById('dlg-open');
+  const reserve = document.getElementById('dlg-reserve');
+  const move = document.getElementById('dlg-move');
+  const merge = document.getElementById('dlg-merge');
+  const formOpen = document.getElementById('form-open');
+
+  const moveField = document.querySelector('#form-move .field');
+  const moveFieldHtml = moveField ? moveField.innerHTML : '';
+  const moveSubmit = document.querySelector('#form-move button[type=submit]');
+  const openReserve = (card) => {
+    document.getElementById('form-reserve').action = '/tables/' + card.dataset.tableId + '/reserve';
+    document.getElementById('res-title').textContent = card.dataset.tableCode;
+    reserve.showModal();
+  };
+  const openMerge = (card) => {
+    document.getElementById('form-merge').action = '/tables/' + card.dataset.tableId + '/merge';
+    document.getElementById('merge-title').textContent = card.dataset.tableCode;
+    merge.showModal();
+  };
+  const openMove = (card) => {
+    if (moveField) moveField.innerHTML = moveFieldHtml;
+    if (moveSubmit) moveSubmit.textContent = 'Chuyển bàn';
+    document.getElementById('form-move').action = '/tables/' + card.dataset.tableId + '/move';
+    document.getElementById('move-title').textContent = card.dataset.tableCode;
+    move.showModal();
+  };
+  const openUnmerge = (card) => {
+    document.getElementById('form-move').action = '/tables/' + card.dataset.tableId + '/unmerge';
+    document.getElementById('move-title').textContent = card.dataset.tableCode;
+    if (moveField) moveField.innerHTML = '<div class="alert info">Bàn này đang bị ghép. Tách ra để dùng lại như bàn riêng.</div>';
+    if (moveSubmit) moveSubmit.textContent = 'Tách bàn';
+    move.showModal();
+  };
+
+  document.querySelectorAll('.table-card').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('[data-tbl-more]')) return;
+      const status = card.dataset.status;
+      const sale = card.dataset.sale;
+      if (status === 'merged') { openUnmerge(card); return; }
+      if (status === 'occupied' && sale !== '0') {
+        window.location.href = '/order/' + sale;
+        return;
+      }
+      if (status === 'occupied' && sale === '0') { openMove(card); return; }
+      formOpen.action = '/tables/' + card.dataset.tableId + '/open';
+      document.getElementById('open-title').textContent = card.dataset.tableCode;
+      document.getElementById('open-code').value = card.dataset.tableCode;
+      open.showModal();
+    });
+
+    const moreBtn = card.querySelector('[data-tbl-more]');
+    if (moreBtn) {
+      moreBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (card.dataset.status === 'free') openReserve(card);
+        else openMerge(card);
+      });
+    }
+
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const status = card.dataset.status;
+      const sale = card.dataset.sale;
+      if (status === 'free') openReserve(card);
+      else if (status === 'occupied' && sale !== '0') openMerge(card);
+      else if (status === 'occupied') openMove(card);
+    });
+  });
+
+  document.querySelectorAll('.table-card').forEach((card) => {
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('role', 'button');
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
+    });
+  });
+
+  document.querySelectorAll('[data-zone-filter]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.zoneFilter;
+      document.querySelectorAll('[data-zone-filter]').forEach((t) => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('[data-zone-block]').forEach((block) => {
+        block.classList.toggle('hidden', target !== 'all' && block.dataset.zoneBlock !== target);
+      });
+    });
+  });
+})();
+</script>

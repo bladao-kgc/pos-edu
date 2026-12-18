@@ -1,0 +1,64 @@
+<%
+const docId = 'BNĐH-' + (sale.bill_no || String(sale.sale_id).padStart(6, '0'));
+const paid = Number(sale.deposit_amt || 0);
+const remaining = Number(sale.total_amount || 0) - paid;
+%>
+<div class="doc">
+  <div class="doc-head">
+    <div>
+      <div class="store-name"><%= storeName %></div>
+      <div><%= storeAddr %></div>
+      <div>Điện thoại: <%= storePhone %></div>
+    </div>
+    <div style="text-align:right">
+      <div class="doc-title">Biên nhận đặt hàng</div>
+      <div class="tiny">Mẫu R50061 · SOP-HDV-01</div>
+      <div class="mono" style="font-size:13px">Mã đơn: <b><%= docId %></b></div>
+    </div>
+  </div>
+
+  <div class="doc-meta">
+    <div class="kv"><span>Ngày lập</span><b><%= formatDateTime(sale.created_at, 'd/m/Y H:i') %></b></div>
+    <div class="kv"><span>Người lập</span><b><%= sale.staff %></b></div>
+    <div class="kv"><span>Khách hàng</span><b><%= sale.customer_name || 'Khách lẻ' %></b></div>
+    <div class="kv"><span>Điện thoại</span><b><%= sale.customer_phone || '—' %></b></div>
+    <div class="kv"><span>Ngày giao</span><b><%= sale.delivery_at ? formatDateTime(sale.delivery_at, 'd/m/Y H:i') : '—' %></b></div>
+    <div class="kv"><span>Địa điểm nhận</span><b><%= sale.delivery_to || 'Tại nhà hàng' %></b></div>
+    <div class="kv"><span>Bàn / khu vực</span><b><%= sale.table_code || 'Mang về' %></b></div>
+    <div class="kv"><span>Máy POS / Số bill</span><b>#<%= sale.terminal_no %> · <%= sale.bill_no || 'Chưa có' %></b></div>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:40px">STT</th><th>Diễn giải</th><th class="right" style="width:50px">SL</th><th class="right" style="width:90px">Đơn giá</th><th class="right" style="width:110px">Thành tiền</th></tr></thead>
+    <tbody>
+    <% items.forEach((it, i) => { %>
+      <tr>
+        <td class="right"><%= i + 1 %></td>
+        <td><b><%= it.name_vi %></b><% if (it.modifier_note) { %><div class="tiny" style="color:#8a6100">(<%= it.modifier_note %>)</div><% } %></td>
+        <td class="right mono"><%= num(it.quantity) %></td>
+        <td class="right mono"><%= num(it.unit_price) %></td>
+        <td class="right mono"><%= num(it.quantity * it.unit_price) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+
+  <div class="doc-total">
+    <div class="line"><span>Tạm tính</span><b class="mono"><%= money(sale.subtotal) %></b></div>
+    <div class="line"><span>Chiết khấu</span><b class="mono neg">-<%= money(sale.discount_amt) %></b></div>
+    <div class="line"><span>Thuế GTGT 8%</span><b class="mono"><%= money(sale.vat_amt) %></b></div>
+    <div class="line grand"><span>Tổng cộng</span><span class="mono"><%= money(sale.total_amount) %></span></div>
+    <div class="line"><span>Đã thanh toán (đặt cọc)</span><b class="mono"><%= money(paid) %></b></div>
+    <div class="line"><span>Còn lại</span><b class="mono"><%= money(remaining) %></b></div>
+  </div>
+
+  <div class="doc-sign">
+    <div><div class="role">Khách hàng</div><div class="space"></div><div>(Ký, ghi rõ họ tên)</div></div>
+    <div><div class="role">Nhân viên lập</div><div class="space"></div><div class="mono"><%= sale.staff %></div></div>
+  </div>
+
+  <div class="doc-foot">
+    <div>Quét mã QR để tra cứu đơn hàng · <%= docId %></div>
+    <div class="qr"><%- qrSvg(docId) %></div>
+  </div>
+</div>

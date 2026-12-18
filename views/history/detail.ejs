@@ -1,0 +1,135 @@
+<%
+const canVoid = can('approve_void');
+const badgeCls = sale.status === 'paid' ? 'green' : sale.status === 'void' ? 'red' : sale.status === 'returned' ? 'yellow' : 'blue';
+%>
+<div class="page-head">
+  <div class="row center-y" style="gap:12px">
+    <a class="btn btn-ghost btn-icon" href="<%= url('/history') %>"><%- icon('back') %></a>
+    <div>
+      <h1>Giao dịch <span class="mono"><%= sale.bill_no || ('#' + sale.sale_id) %></span></h1>
+      <div class="sub">
+        <%= formatDateTime(sale.created_at, 'd/m/Y H:i') %>
+        · Bàn <%= sale.table_code || 'mang về' %>
+        · Nhân viên <%= sale.staff %>
+        · Máy POS #<%= sale.terminal_no %>
+      </div>
+    </div>
+  </div>
+  <div class="row" style="gap:8px">
+    <span class="badge <%= badgeCls %>" style="align-self:center;padding:8px 12px"><%= statusLabel(sale.status) %></span>
+    <% if (sale.status === 'paid') { %>
+      <a class="btn" href="<%= url('/history/' + sale.sale_id + '/print') %>" target="_blank"><%- icon('print') %> In hóa đơn</a>
+    <% } %>
+    <% if (sale.status === 'returned') { %>
+      <a class="btn" href="<%= url('/history/' + sale.sale_id + '/return-print') %>" target="_blank"><%- icon('print') %> In phiếu trả (R50062)</a>
+    <% } %>
+  </div>
+</div>
+
+<div class="order-grid">
+  <div class="card">
+    <div class="card-head"><h2>Chi tiết món</h2><span class="badge outline mono"><%= items.length %> dòng</span></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Món</th><th class="right">SL</th><th class="right">Đơn giá</th><th class="right">Thành tiền</th></tr></thead>
+        <tbody>
+        <% for (const it of items) { %>
+          <tr>
+            <td><div class="strong"><%= it.name_vi %></div><% if (it.modifier_note) { %><div class="tiny" style="color:var(--yellow-700)">↳ <%= it.modifier_note %></div><% } %></td>
+            <td class="right mono"><%= num(it.quantity) %></td>
+            <td class="right mono"><%= num(it.unit_price) %></td>
+            <td class="right mono strong <%= it.quantity < 0 ? 'text-red' : '' %>"><%= num(it.quantity * it.unit_price) %></td>
+          </tr>
+        <% } %>
+        </tbody>
+        <tfoot>
+          <tr><td colspan="3">Tạm tính</td><td class="right mono"><%= money(sale.subtotal) %></td></tr>
+          <tr><td colspan="3">Chiết khấu (<%= num(sale.discount_pct) %>%)</td><td class="right mono text-red">-<%= money(sale.discount_amt) %></td></tr>
+          <tr><td colspan="3">VAT 8%</td><td class="right mono"><%= money(sale.vat_amt) %></td></tr>
+          <tr><td colspan="3" style="font-size:17px">Tổng cộng</td><td class="right mono" style="font-size:18px"><%= money(sale.total_amount) %></td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Thông tin</h2></div>
+      <div class="card-body stack" style="gap:8px">
+        <div class="row between small"><span class="muted">Hình thức thanh toán</span><b><%= sale.payment_type ? paymentLabel(sale.payment_type) : '—' %></b></div>
+        <div class="row between small"><span class="muted">Khách hàng</span><b><%= sale.customer_name || 'Khách lẻ' %></b></div>
+        <div class="row between small"><span class="muted">Số khách</span><b><%= sale.guests %></b></div>
+        <div class="row between small"><span class="muted">Thời điểm thanh toán</span><b><%= sale.paid_at ? formatDateTime(sale.paid_at, 'H:i d/m/Y') : '—' %></b></div>
+        <div class="row between small"><span class="muted">Transaction No.</span><b class="mono"><%= sale.transaction_no || 0 %></b></div>
+        <% if (sale.status === 'void') { %>
+          <div class="alert error"><%- icon('alert') %><div class="small">
+            Hủy lúc <%= formatDateTime(sale.void_at, 'd/m/Y H:i') %> bởi <%= voidBy || 'N/A' %><br>Lý do: <%= sale.void_reason || '' %>
+          </div></div>
+        <% } %>
+        <% if (sale.note) { %><div class="small muted">Ghi chú: <%= sale.note %></div><% } %>
+      </div>
+    </div>
+
+    <% if (canVoid && sale.status === 'paid') { %>
+    <div class="card">
+      <div class="card-head"><h2>Thao tác quản lý</h2></div>
+      <div class="card-body stack" style="gap:10px">
+        <button class="btn btn-warn" type="button" data-open="dlg-return"><%- icon('split') %> Lập phiếu trả hàng</button>
+        <button class="btn btn-danger" type="button" data-open="dlg-void"><%- icon('trash') %> Hủy hóa đơn</button>
+        <div class="tiny muted">Hủy bill phải có lý do và được ghi nhật ký để đối soát kết ca.</div>
+      </div>
+    </div>
+    <% } %>
+
+    <% if (returns.length) { %>
+    <div class="card">
+      <div class="card-head"><h2>Phiếu trả hàng liên quan</h2></div>
+      <div class="card-body stack" style="gap:8px">
+        <% for (const r of returns) { %>
+          <div class="row between center-y">
+            <a class="mono strong" href="<%= url('/history/' + r.sale_id) %>"><%= r.bill_no %></a>
+            <span class="mono text-red"><%= money(r.total_amount) %></span>
+          </div>
+        <% } %>
+      </div>
+    </div>
+    <% } %>
+  </div>
+</div>
+
+<dialog class="modal" id="dlg-void">
+  <form method="post" action="<%= url('/history/' + sale.sale_id + '/void') %>">
+    <%- csrfField %>
+    <div class="m-head"><h2>Xác nhận hủy hóa đơn</h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="alert error"><%- icon('alert') %><div class="small">Hóa đơn sẽ chuyển sang trạng thái <b>Đã hủy</b>. Nếu hóa đơn đã thanh toán, hệ thống sẽ hoàn kho nguyên vật liệu. Doanh thu kết ca sẽ bị trừ đúng theo giá trị bill.</div></div>
+      <div class="field"><label>Lý do hủy (bắt buộc)</label><textarea class="textarea" name="reason" rows="3" required placeholder="VD: Nhập sai món, khách đổi ý, thanh toán trùng…"></textarea></div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Thôi</button><button class="btn btn-danger" type="submit">Xác nhận hủy</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="dlg-return">
+  <form method="post" action="<%= url('/history/' + sale.sale_id + '/return') %>" data-once>
+    <%- csrfField %>
+    <div class="m-head"><h2>Lập phiếu trả hàng</h2><button type="button" class="close-x" data-close>×</button></div>
+    <div class="m-body">
+      <div class="table-wrap" style="max-height:300px;overflow:auto">
+        <table class="table compact">
+          <thead><tr><th>Món</th><th class="right">Đã bán</th><th class="right" style="width:110px">SL trả</th></tr></thead>
+          <tbody>
+          <% for (const it of items) { %>
+            <tr>
+              <td><%= it.name_vi %></td>
+              <td class="right mono"><%= num(it.quantity) %></td>
+              <td class="right"><input class="input mono" type="number" min="0" max="<%= it.quantity %>" step="0.5" name="return_qty[<%= it.sale_item_id %>]" placeholder="0"></td>
+            </tr>
+          <% } %>
+          </tbody>
+        </table>
+      </div>
+      <div class="alert warn small"><%- icon('info') %> Phiếu trả hàng ghi âm số lượng và thành tiền để đối soát. Chỉ lập khi đã được Quản lý ca phê duyệt.</div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn" data-close>Thôi</button><button class="btn btn-primary" type="submit">Lập phiếu & in</button></div>
+  </form>
+</dialog>

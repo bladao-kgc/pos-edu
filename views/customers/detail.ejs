@@ -1,0 +1,60 @@
+<div class="page-head">
+  <div class="row center-y" style="gap:12px">
+    <a class="btn btn-ghost btn-icon" href="<%= url('/customers') %>"><%- icon('back') %></a>
+    <div>
+      <h1><%= c.name %></h1>
+      <div class="sub"><%= c.phone || 'Không có SĐT' %> · <%= c.email || '' %> · Hạng <%= String(c.loyalty_tier).toUpperCase() %></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-4 mb-3">
+  <div class="card stat blue"><div class="card-body"><div class="row between center-y"><div class="label">Điểm tích luỹ</div><span class="stat-ic"><%- icon('chart') %></span></div><div class="value mono"><%= num(c.loyalty_points) %></div></div></div>
+  <div class="card stat ink"><div class="card-body"><div class="row between center-y"><div class="label">Số lượt đến</div><span class="stat-ic"><%- icon('receipt') %></span></div><div class="value mono"><%= sales.length %></div></div></div>
+  <div class="card stat yellow"><div class="card-body"><div class="row between center-y"><div class="label">Phòng khách sạn</div><span class="stat-ic"><%- icon('bed') %></span></div><div class="value mono"><%= c.room_no || '—' %></div></div></div>
+  <div class="card stat blue"><div class="card-body"><div class="row between center-y"><div class="label">Ghi chú</div><span class="stat-ic"><%- icon('info') %></span></div><div class="small"><%= c.note || 'Không có' %></div></div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Lịch sử giao dịch</h2></div>
+    <div class="table-wrap">
+      <table class="table compact">
+        <thead><tr><th>Bill</th><th>Thời gian</th><th>Bàn</th><th class="right">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+        <% for (const s of sales) { %>
+          <tr>
+            <td class="mono"><a href="<%= url('/history/' + s.sale_id) %>"><%= s.bill_no || ('TMP-' + s.sale_id) %></a></td>
+            <td class="small"><%= formatDateTime(s.created_at, 'd/m/Y H:i') %></td>
+            <td><%= s.table_code || '—' %></td>
+            <td class="right mono strong"><%= money(s.total_amount) %></td>
+            <td class="small"><%= statusLabel(s.status) %></td>
+          </tr>
+        <% } %>
+        <% if (!sales.length) { %><tr><td colspan="5" class="empty">Khách chưa có giao dịch.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Món yêu thích</h2></div>
+      <div class="card-body stack" style="gap:10px">
+        <% for (const item of top) { %>
+          <div class="row between"><span><%= item.name_vi %></span><b class="mono">×<%= num(item.qty) %></b></div>
+        <% } %>
+        <% if (!top.length) { %><div class="empty">Chưa đủ dữ liệu.</div><% } %>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Điều chỉnh điểm</h2></div>
+      <div class="card-body">
+        <form method="post" action="<%= url('/customers/' + c.customer_id + '/loyalty') %>" class="row" style="gap:8px;align-items:end" data-once>
+          <%- csrfField %>
+          <div class="field grow"><label>Điểm cộng / trừ</label><input class="input mono" type="number" name="delta" value="0"></div>
+          <button class="btn btn-primary" type="submit">Cập nhật</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

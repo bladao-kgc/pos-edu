@@ -1,0 +1,72 @@
+<div class="page-head">
+  <div>
+    <h1><%= t('nav.history') %></h1>
+    <div class="sub">Tra cứu hóa đơn, xem chi tiết, hủy bill và lập phiếu trả hàng theo quy trình SOP.</div>
+  </div>
+</div>
+
+<form method="get" action="<%= url('/history') %>" class="card mb-2">
+  <div class="card-body row wrap" style="gap:10px;align-items:end">
+    <div class="field" style="min-width:140px"><label>Từ ngày</label><input class="input" type="date" name="from" value="<%= from %>"></div>
+    <div class="field" style="min-width:140px"><label>Đến ngày</label><input class="input" type="date" name="to" value="<%= to %>"></div>
+    <div class="field grow" style="min-width:200px"><label>Tìm kiếm (bill, bàn, khách)</label><input class="input" name="q" value="<%= q %>" placeholder="Ví dụ: P250001 hoặc tên khách"></div>
+    <div class="field" style="min-width:150px"><label>Trạng thái</label>
+      <select class="select" name="status">
+        <option value="">Tất cả</option>
+        <% for (const [k, v] of [['paid', 'Đã thanh toán'], ['void', 'Đã hủy'], ['returned', 'Trả hàng'], ['open', 'Đang mở']]) { %>
+          <option value="<%= k %>" <%= status === k ? 'selected' : '' %>><%= v %></option>
+        <% } %>
+      </select>
+    </div>
+    <div class="field" style="min-width:150px"><label>Thanh toán</label>
+      <select class="select" name="payment_type">
+        <option value="">Tất cả</option>
+        <% for (const k of ['cash', 'card_domestic', 'card_intl', 'transfer', 'room']) { %>
+          <option value="<%= k %>" <%= pay === k ? 'selected' : '' %>><%= paymentLabel(k) %></option>
+        <% } %>
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit"><%- icon('search') %> Lọc</button>
+    <a class="btn" href="<%= url('/history?from=' + todayIso + '&to=' + todayIso) %>">Hôm nay</a>
+    <a class="btn btn-ghost" href="<%= url('/reports/export/sales?from=' + from + '&to=' + to) %>"><%- icon('download') %> CSV</a>
+  </div>
+</form>
+
+<div class="grid-3 mb-2">
+  <div class="card stat blue"><div class="card-body"><div class="row between center-y"><div class="label">Doanh thu đã thanh toán</div><span class="stat-ic"><%- icon('cash') %></span></div><div class="value mono"><%= money(sum.paid) %></div></div></div>
+  <div class="card stat red"><div class="card-body"><div class="row between center-y"><div class="label">Giá trị hoàn trả</div><span class="stat-ic"><%- icon('refresh') %></span></div><div class="value mono">-<%= money(sum.returns) %></div></div></div>
+  <div class="card stat yellow"><div class="card-body"><div class="row between center-y"><div class="label">Số hóa đơn hủy</div><span class="stat-ic"><%- icon('alert') %></span></div><div class="value mono"><%= sum.void %></div></div></div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Bill</th><th>Thời gian</th><th>Bàn</th><th>Nhân viên</th><th>Khách</th><th>Hình thức</th><th class="right">Tổng tiền</th><th>Trạng thái</th><th class="right">Thao tác</th></tr>
+      </thead>
+      <tbody>
+      <% for (const r of rows) {
+           const badgeCls = r.status === 'paid' ? 'green' : r.status === 'void' ? 'red' : r.status === 'returned' ? 'yellow' : 'blue';
+      %>
+        <tr>
+          <td class="mono strong"><%= r.bill_no || ('TMP-' + String(r.sale_id).padStart(4, '0')) %></td>
+          <td class="small"><%= formatDateTime(r.created_at, 'd/m/Y H:i') %></td>
+          <td><%= r.table_code || '—' %></td>
+          <td><%= r.staff %></td>
+          <td><%= r.customer_name || 'Khách lẻ' %></td>
+          <td><%= r.payment_type ? paymentLabel(r.payment_type) : '—' %></td>
+          <td class="right mono strong"><%= money(r.total_amount) %></td>
+          <td><span class="badge <%= badgeCls %>"><%= statusLabel(r.status) %></span></td>
+          <td class="right nowrap">
+            <a class="btn btn-sm" href="<%= url('/history/' + r.sale_id) %>"><%- icon('search') %></a>
+            <% if (r.status === 'paid') { %>
+              <a class="btn btn-sm" href="<%= url('/history/' + r.sale_id + '/print') %>" target="_blank"><%- icon('print') %> In</a>
+            <% } %>
+          </td>
+        </tr>
+      <% } %>
+      <% if (!rows.length) { %><tr><td colspan="9" class="empty">Không có giao dịch phù hợp bộ lọc.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
