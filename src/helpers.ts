@@ -80,8 +80,14 @@ export function url(path = '/'): string {
   return path;
 }
 
+const ASSET_VERSION = Date.now().toString(36);
+
 export function asset(path: string): string {
-  return '/assets/' + path.replace(/^\/+/, '');
+  const clean = path.replace(/^\/+/, '');
+  if (clean.endsWith('.css') || clean.endsWith('.js')) {
+    return `/assets/${clean}?v=${ASSET_VERSION}`;
+  }
+  return `/assets/${clean}`;
 }
 
 export function roleLabel(lang: LangCode, role: string): string {

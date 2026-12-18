@@ -41,7 +41,16 @@ app.use((req, res, next) => {
 });
 
 // Serve static assets from /public/assets at /assets (matching original PHP URLs)
-app.use('/assets', express.static(path.join(process.cwd(), 'public', 'assets')));
+app.use(
+  '/assets',
+  express.static(path.join(process.cwd(), 'public', 'assets'), {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.css') || filePath.endsWith('.js')) {
+        res.setHeader('Cache-Control', 'no-store, must-revalidate');
+      }
+    },
+  })
+);
 
 // Application routes
 app.use('/', createRouter());
