@@ -4,8 +4,9 @@
 
 - **Hai ngôn ngữ:** Tiếng Việt / English (nút EN ↔ VI trên thanh công cụ và trang đăng nhập)
 - **Màu sắc:** nền trắng, Luminous Blue `#0A84FF`, chữ đen – đỏ – trắng – vàng
-- **Công nghệ:** PHP 8.2+ · MySQL 8 / MariaDB 10.6+ (có chế độ SQLite để chạy thử) · không cần Composer
-- **Kiến trúc:** 3 tầng – MVC nhẹ tự viết (Router → Controller → Service → PDO)
+- **Công nghệ (nhánh `main`):** Node.js 20+ · TypeScript · Express 5 · EJS · phiên bản lưu trong bộ nhớ (in-memory)
+- **Kiến trúc:** Express Router → Service → Store trong bộ nhớ (`src/store.ts`), giao diện EJS (`views/`), tài nguyên tĩnh (`public/assets/`)
+- **Lưu ý:** Bản PHP 8 + MySQL/SQLite cũ vẫn nằm ở nhánh `giaodien` (commit `2edb398`)
 
 ---
 
@@ -28,31 +29,38 @@
 
 ---
 
-## 2. Cài đặt nhanh (máy giảng viên, không cần MySQL)
+## 2. Cài đặt nhanh (máy giảng viên)
 
 ```bash
-# Yêu cầu: PHP 8.2+ có extension pdo_sqlite, mbstring
-cp .env.local .env
-mkdir storage
-php database/install.php --fresh
-php -S 0.0.0.0:8090 -t public public/index.php
+# Yêu cầu: Node.js 20+ (khuyến nghị 22/24) và npm
+npm install
+cp .env.example .env   # tùy chọn: điền SESSION_SECRET, APP_STORE_*, APP_BASE_PATH
+npm run dev            # chạy tsx server.ts, mặc định cổng 3000 (đổi bằng biến PORT)
 ```
 
-Mở `http://localhost:8090` → đăng nhập `admin` / `Abc@12345`.
+Mở `http://localhost:3000` → đăng nhập `admin` / `Abc@12345`.
 
-> Trình thử PHP tích hợp không xử lý file tĩnh trong `public/` qua router script; nếu CSS không tải, chạy `php -S 0.0.0.0:8090 -t public` (không kèm router) hoặc dùng Apache/Nginx.
+Chạy bản build production:
 
-## 3. Cài đặt trên máy chủ (aaPanel / BT Panel)
+```bash
+npm run build
+npm start              # node dist/server.js (đặt PORT nếu cần, ví dụ PORT=3100)
+```
 
-1. Tạo website với document root trỏ vào thư mục **`public/`** của ứng dụng.
-2. Tạo CSDL MySQL (ví dụ `pos_edu`) và người dùng CSDL.
-3. Sao chép `.env.example` → `.env` và điền `POS_DB_*`.
-4. Chạy:
-   ```bash
-   /www/server/php/84/bin/php database/install.php --fresh
-   ```
-5. Cấp quyền ghi cho thư mục `storage/` nếu dùng SQLite: `chown -R www:www storage`.
-6. Nginx: thêm `try_files $uri $uri/ /index.php?$query_string;` trong `location /` và cấu hình PHP 8.x.
+> Dữ liệu hiện lưu **trong bộ nhớ**: khởi động lại server sẽ nạp lại dữ liệu mẫu, không ghi xuống CSDL. Dùng **Quản trị hệ thống → Đặt lại dữ liệu mẫu** để reset trong buổi thực hành.
+
+## 3. Triển khai trên máy chủ (Node.js + reverse proxy)
+
+1. Cài Node.js 20+ trên máy chủ, sao chép mã nguồn nhánh `main` và chạy `npm install` (hoặc `bun install` nếu dùng Bun).
+2. Tạo file `.env` theo `.env.example`:
+   - `SESSION_SECRET`: chuỗi ngẫu nhiên dài (bắt buộc đặt khi chạy production).
+   - `APP_BASE_PATH`: để trống nếu chạy ở gốc tên miền, hoặc `/pos` nếu mount dưới thư mục con.
+   - `PORT`: cổng nội bộ cho Node (ví dụ `3100`).
+   - `APP_STORE_NAME`, `APP_STORE_ADDRESS`, `APP_STORE_PHONE`, `APP_TZ`… tùy chọn.
+3. Chạy `npm run build` rồi `npm start` (nên dùng PM2/systemd để giữ tiến trình).
+4. Nginx/Apache làm reverse proxy tới `http://127.0.0.1:<PORT>` (nhớ chuyển header `X-Forwarded-Proto` để cookie `Secure` hoạt động qua HTTPS).
+
+> Hướng dẫn aaPanel/PHP/MySQL cũ chỉ áp dụng cho nhánh `giaodien` (bản PHP 8), không áp dụng cho nhánh `main` hiện tại.
 
 ## 4. Tài khoản demo
 
@@ -68,17 +76,19 @@ Mật khẩu chung: **`Abc@12345`**
 ## 5. Cấu trúc thư mục
 
 ```
-bootstrap/    khởi động, nạp .env, autoload
-core/         Router, Database (PDO), Auth, helpers
-routes/       bảng định tuyến + middleware phân quyền
-app/
-  LoginController.php
-  modules/    Auth, Dashboard, Order (OrderService nghiệp vụ), Sales,
-              Reports, Catalog, Customer, Admin
-  views/      layout chính, layout chứng từ, các màn hình nghiệp vụ
-lang/         vi.php, en.php
-database/     schema.sql, seed.php, install.php
-public/       index.php, assets/css, assets/js (document root)
+server.ts     khởi động Express, session, static assets, xử lý lỗi
+src/
+  routes.ts   toàn bộ route + controller mỏng
+  auth.ts     đăng nhập, phân quyền, CSRF, session
+  render.ts   locals dùng chung + render layout/trang lỗi
+  orderService.ts  nghiệp vụ bán hàng (gọi món, thanh toán, hủy, trả, tách)
+  reportService.ts báo cáo doanh thu, kết ca
+  store.ts    dữ liệu mẫu + lưu trữ trong bộ nhớ
+  helpers.ts  tiện ích định dạng, URL, icon
+  lang.ts     từ điển giao diện VI / EN
+views/        EJS: layouts, auth, tables, order, history, reports, catalog,
+              customers, admin, docs, errors
+public/assets/ css/pos.css, js/app.js, img/brand, manifest
 ```
 
 ## 6. Ghi chú cho giảng viên
@@ -90,10 +100,6 @@ public/       index.php, assets/css, assets/js (document root)
 ## 7. Bản triển khai thực tế (demo)
 
 - Mã nguồn: <https://github.com/bladao-kgc/pos-edu>
-- Tên miền chính: **<https://posedu.giamsataiot.io.vn>** (site đã tạo trong aaPanel, HTTPS dùng chứng chỉ Cloudflare Origin wildcard `*.giamsataiot.io.vn`; cần bản ghi DNS `A` cho `posedu` trỏ về máy chủ qua Cloudflare proxy)
-- Địa chỉ (mạng nội bộ): **<http://192.168.1.40:8090>**
-- Máy chủ aaPanel: Nginx + PHP 8.4 + MariaDB 10.11, thư mục `/www/wwwroot/pos-edu`
-- Cấu hình: `/www/wwwroot/pos-edu/.env` (`POS_DB_DRIVER=mysql`, CSDL `pos_edu`, user `pos_edu`)
-- Nginx vhost: `/www/server/panel/vhost/nginx/posedu.giamsataiot.io.vn.conf` (site aaPanel, cổng 80 → chuyển hướng 443, document root trỏ vào `public/`) và `/www/server/panel/vhost/nginx/pos-edu.conf` (cổng 8090 nội bộ)
-- Cập nhật mã nguồn: `git pull` trong `/www/wwwroot/pos-edu` rồi `chown -R www:www /www/wwwroot/pos-edu`.
-- Sau khi cập nhật cấu trúc CSDL: `sudo -u www /www/server/php/84/bin/php database/install.php --fresh` (xoá và nạp lại dữ liệu mẫu).
+- Tên miền chính: **<https://posedu.giamsataiot.io.vn>**
+- Nhánh `main`: ứng dụng Node.js/TypeScript (Express + EJS), cần chạy tiến trình Node phía sau Nginx/Apache reverse proxy và đặt `SESSION_SECRET`, `APP_BASE_PATH` (nếu dùng thư mục con), `PORT`.
+- Nhánh `giaodien`: bản PHP 8.4 + MariaDB 10.11 cũ trên aaPanel (thư mục `/www/wwwroot/pos-edu`, vhost `posedu.giamsataiot.io.vn.conf`, cổng nội bộ `8090`), dùng `database/install.php --fresh` để nạp lại CSDL.

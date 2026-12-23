@@ -112,11 +112,12 @@
 </dialog>
 <script>
 (function () {
+  const BASE = <%- JSON.stringify(basePath) %>;
   const form = document.querySelector('#dlg-reset form');
   document.querySelectorAll('[data-open="dlg-reset"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const d = JSON.parse(btn.dataset.fill || '{}');
-      form.action = '/admin/users/' + d.user_id + '/reset';
+      form.action = BASE + '/admin/users/' + d.user_id + '/reset';
       document.getElementById('reset-name').value = d.name || '';
     });
   });

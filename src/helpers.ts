@@ -76,18 +76,31 @@ export function formatDateTime(value: string | null | undefined, fmt: 'd/m/Y H:i
 }
 
 export function url(path = '/'): string {
-  if (!path || path[0] !== '/') return '/' + path;
-  return path;
+  const clean = !path ? '/' : path[0] === '/' ? path : '/' + path;
+  const base = basePath();
+  if (!base) return clean;
+  if (clean === base || clean.startsWith(base + '/') || clean.startsWith(base + '?') || clean.startsWith(base + '#')) {
+    return clean;
+  }
+  return base + clean;
+}
+
+export function basePath(): string {
+  let b = envGet('APP_BASE_PATH', '').trim();
+  if (!b || b === '/') return '';
+  if (!b.startsWith('/')) b = '/' + b;
+  return b.replace(/\/+$/, '');
 }
 
 const ASSET_VERSION = Date.now().toString(36);
 
 export function asset(path: string): string {
   const clean = path.replace(/^\/+/, '');
+  const prefix = `${basePath()}/assets/${clean}`;
   if (clean.endsWith('.css') || clean.endsWith('.js')) {
-    return `/assets/${clean}?v=${ASSET_VERSION}`;
+    return `${prefix}?v=${ASSET_VERSION}`;
   }
-  return `/assets/${clean}`;
+  return prefix;
 }
 
 export function roleLabel(lang: LangCode, role: string): string {

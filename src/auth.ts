@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { store } from './store.js';
 import type { FlashMessage, User, UserRole } from './types.js';
 import type { LangCode } from './lang.js';
+import { renderErrorPage } from './render.js';
 
 declare module 'express-session' {
   interface SessionData {
@@ -66,7 +67,6 @@ export function attemptLogin(
   if (!bcrypt.compareSync(password, user.password_hash)) {
     return { ok: false, error: 'auth.invalid' };
   }
-  req.session.uid = user.user_id;
   const now = new Date();
   const pad = (x: number) => String(x).padStart(2, '0');
   user.last_login_at = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
@@ -126,13 +126,15 @@ export function getCsrfToken(req: Request): string {
 export function verifyCsrf(req: Request, res: Response): boolean {
   const token = String(req.body?._token ?? req.headers['x-csrf-token'] ?? '');
   const expected = getCsrfToken(req);
-  if (!token || token.length !== expected.length) {
-    res.status(419).render('errors/419', { title: 'Phiên làm việc hết hạn' });
+  const tokenBuf = Buffer.from(token);
+  const expectedBuf = Buffer.from(expected);
+  if (!token || tokenBuf.length !== expectedBuf.length) {
+    renderErrorPage(req, res, 419, 'errors/419', 'Phiên làm việc hết hạn');
     return false;
   }
-  const ok = crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
+  const ok = crypto.timingSafeEqual(tokenBuf, expectedBuf);
   if (!ok) {
-    res.status(419).render('errors/419', { title: 'Phiên làm việc hết hạn' });
+    renderErrorPage(req, res, 419, 'errors/419', 'Phiên làm việc hết hạn');
     return false;
   }
   return true;
@@ -144,8 +146,8 @@ export function addFlash(req: Request, type: FlashMessage['type'], message: stri
 }
 
 export function consumeFlashes(req: Request): FlashMessage[] {
-  const list = req.session.flash ?? [];
-  req.session.flash = [];
+  const list = req.session?.flash ?? [];
+  if (req.session) req.session.flash = [];
   return list;
 }
 
@@ -168,7 +170,7 @@ export function requireRole(...roles: UserRole[]) {
       next();
       return;
     }
-    res.status(403).render('errors/403', { title: 'Không có quyền truy cập' });
+    renderErrorPage(req, res, 403, 'errors/403', 'Không có quyền truy cập');
   };
 }
 
@@ -183,6 +185,6 @@ export function requirePerm(perm: string) {
       next();
       return;
     }
-    res.status(403).render('errors/403', { title: 'Không có quyền truy cập' });
+    renderErrorPage(req, res, 403, 'errors/403', 'Không có quyền truy cập');
   };
 }

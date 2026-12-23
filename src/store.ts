@@ -344,7 +344,7 @@ export function seedStore(): void {
       vat_amt: vat,
       service_amt: 0,
       total_amount: total,
-      deposit_amt: total,
+      deposit_amt: 0,
       payment_type: pay,
       status: 'paid',
       delivery_at: null,

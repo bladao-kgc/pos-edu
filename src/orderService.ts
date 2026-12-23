@@ -265,6 +265,7 @@ export function paySale(
   sale.bill_no = billNo;
   sale.transaction_no = maxTx + 1;
   sale.status = 'paid';
+  sale.sale_type = 'pos';
   sale.payment_type = paymentType;
   sale.paid_at = nowStr();
   if (customerId) sale.customer_id = customerId;
@@ -305,7 +306,7 @@ export function splitSale(
   userId: number
 ): number | null {
   const sale = store.sales.find((s) => s.sale_id === saleId);
-  if (!sale || moveItems.length === 0) return null;
+  if (!sale || sale.status !== 'open' || moveItems.length === 0) return null;
 
   const newId = store.seq.sale++;
   store.sales.push({
@@ -357,7 +358,10 @@ export function splitSale(
 export function voidSale(saleId: number, managerId: number, reason: string): { ok: boolean; error?: string } {
   const sale = store.sales.find((s) => s.sale_id === saleId);
   if (!sale) return { ok: false, error: 'Không tìm thấy hóa đơn.' };
-  restock(saleId);
+  if (sale.status === 'void') return { ok: false, error: 'Hóa đơn đã được hủy trước đó.' };
+  if (sale.status === 'returned') return { ok: false, error: 'Không thể hủy phiếu trả hàng.' };
+  // Chỉ hóa đơn đã thanh toán mới đã trừ kho; hóa đơn đang mở chưa trừ kho nên không hoàn kho.
+  if (sale.status === 'paid') restock(saleId);
   sale.status = 'void';
   sale.void_at = nowStr();
   sale.void_by = managerId;
@@ -365,8 +369,23 @@ export function voidSale(saleId: number, managerId: number, reason: string): { o
   if (sale.table_id) {
     const tbl = store.diningTables.find((t) => t.table_id === sale.table_id);
     if (tbl) tbl.status = 'free';
+    for (const m of store.diningTables.filter((t) => t.merged_into === sale.table_id)) {
+      m.status = 'free';
+      m.merged_into = null;
+    }
   }
   return { ok: true };
+}
+
+function returnedQtyForItem(origSaleId: number, itemId: number): number {
+  const returnSaleIds = new Set(
+    store.sales
+      .filter((s) => s.parent_sale_id === origSaleId && s.status === 'returned')
+      .map((s) => s.sale_id)
+  );
+  return store.saleItems
+    .filter((si) => returnSaleIds.has(si.sale_id) && si.item_id === itemId)
+    .reduce((acc, si) => acc + Math.abs(si.quantity), 0);
 }
 
 export function createReturn(origSaleId: number, returnQty: Record<number, number>, managerId: number): number | null {
@@ -377,23 +396,35 @@ export function createReturn(origSaleId: number, returnQty: Record<number, numbe
   const now = nowStr();
   let sub = 0;
   const createdItems: typeof store.saleItems = [];
+  const soldByItem = new Map<number, number>();
+  for (const si of store.saleItems.filter((x) => x.sale_id === origSaleId)) {
+    soldByItem.set(si.item_id, (soldByItem.get(si.item_id) ?? 0) + si.quantity);
+  }
+  const requestedByItem = new Map<number, number>();
 
   for (const [siIdStr, qty] of Object.entries(returnQty)) {
     const siId = Number(siIdStr);
-    if (!(qty > 0)) continue;
+    const q = Number(qty);
+    if (!Number.isFinite(q) || q <= 0) continue;
     const origItem = store.saleItems.find((si) => si.sale_item_id === siId && si.sale_id === origSaleId);
     if (!origItem) continue;
+    const already = returnedQtyForItem(origSaleId, origItem.item_id) + (requestedByItem.get(origItem.item_id) ?? 0);
+    const remaining = (soldByItem.get(origItem.item_id) ?? 0) - already;
+    const actualQty = Math.min(q, Math.max(0, remaining));
+    if (actualQty <= 0) continue;
+    requestedByItem.set(origItem.item_id, (requestedByItem.get(origItem.item_id) ?? 0) + actualQty);
+    const returnItemId = store.seq.saleItem++;
     createdItems.push({
-      sale_item_id: store.seq.saleItem++,
+      sale_item_id: returnItemId,
       sale_id: returnId,
       item_id: origItem.item_id,
-      quantity: -qty,
+      quantity: -actualQty,
       unit_price: origItem.unit_price,
       modifier_note: 'Trả lại',
       is_returned: 0,
       created_at: now,
     });
-    sub += qty * origItem.unit_price;
+    sub += actualQty * origItem.unit_price;
   }
 
   if (sub <= 0) return null;

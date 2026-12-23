@@ -139,6 +139,7 @@
 
 <script>
 (function () {
+  const BASE = <%- JSON.stringify(basePath) %>;
   const open = document.getElementById('dlg-open');
   const reserve = document.getElementById('dlg-reserve');
   const move = document.getElementById('dlg-move');
@@ -149,24 +150,24 @@
   const moveFieldHtml = moveField ? moveField.innerHTML : '';
   const moveSubmit = document.querySelector('#form-move button[type=submit]');
   const openReserve = (card) => {
-    document.getElementById('form-reserve').action = '/tables/' + card.dataset.tableId + '/reserve';
+    document.getElementById('form-reserve').action = BASE + '/tables/' + card.dataset.tableId + '/reserve';
     document.getElementById('res-title').textContent = card.dataset.tableCode;
     reserve.showModal();
   };
   const openMerge = (card) => {
-    document.getElementById('form-merge').action = '/tables/' + card.dataset.tableId + '/merge';
+    document.getElementById('form-merge').action = BASE + '/tables/' + card.dataset.tableId + '/merge';
     document.getElementById('merge-title').textContent = card.dataset.tableCode;
     merge.showModal();
   };
   const openMove = (card) => {
     if (moveField) moveField.innerHTML = moveFieldHtml;
     if (moveSubmit) moveSubmit.textContent = 'Chuyển bàn';
-    document.getElementById('form-move').action = '/tables/' + card.dataset.tableId + '/move';
+    document.getElementById('form-move').action = BASE + '/tables/' + card.dataset.tableId + '/move';
     document.getElementById('move-title').textContent = card.dataset.tableCode;
     move.showModal();
   };
   const openUnmerge = (card) => {
-    document.getElementById('form-move').action = '/tables/' + card.dataset.tableId + '/unmerge';
+    document.getElementById('form-move').action = BASE + '/tables/' + card.dataset.tableId + '/unmerge';
     document.getElementById('move-title').textContent = card.dataset.tableCode;
     if (moveField) moveField.innerHTML = '<div class="alert info">Bàn này đang bị ghép. Tách ra để dùng lại như bàn riêng.</div>';
     if (moveSubmit) moveSubmit.textContent = 'Tách bàn';
@@ -180,11 +181,11 @@
       const sale = card.dataset.sale;
       if (status === 'merged') { openUnmerge(card); return; }
       if (status === 'occupied' && sale !== '0') {
-        window.location.href = '/order/' + sale;
+        window.location.href = BASE + '/order/' + sale;
         return;
       }
       if (status === 'occupied' && sale === '0') { openMove(card); return; }
-      formOpen.action = '/tables/' + card.dataset.tableId + '/open';
+      formOpen.action = BASE + '/tables/' + card.dataset.tableId + '/open';
       document.getElementById('open-title').textContent = card.dataset.tableCode;
       document.getElementById('open-code').value = card.dataset.tableCode;
       open.showModal();

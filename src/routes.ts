@@ -1,4 +1,5 @@
-import { Router, type Request, type Response } from 'express';
+﻿import { Router, type Request, type Response } from 'express';
+import { getLang, renderLayout, renderStandalone } from './render.js';
 import bcrypt from 'bcryptjs';
 import {
   addFlash,
@@ -15,6 +16,7 @@ import {
 } from './auth.js';
 import {
   asset,
+  basePath,
   dateStr,
   e,
   envGet,
@@ -54,97 +56,11 @@ import { buildSummary, datePart, expectedCashForShift } from './reportService.js
 import { seedStore, store } from './store.js';
 import type { LoyaltyTier, PaymentType, UserRole } from './types.js';
 
-function getLang(req: Request): LangCode {
-  const sLang = req.session?.lang;
-  if (sLang === 'vi' || sLang === 'en') return sLang;
-  const def = envGet('APP_DEFAULT_LANG', 'vi');
-  return def === 'en' ? 'en' : 'vi';
-}
-
-export function buildViewLocals(req: Request): Record<string, unknown> {
-  const lang = getLang(req);
-  const user = currentUser(req);
-  const csrf = getCsrfToken(req);
-  const oldVals = req.session.old ?? {};
-  const pendingCount = store.sales.filter(
-    (s) => s.status === 'open' && (s.sale_type === 'hold' || s.sale_type === 'delivery')
-  ).length;
-
-  const rawStoreName = envGet('APP_STORE_NAME', 'AG POS LAB');
-  const rawStoreAddr = envGet('APP_STORE_ADDRESS', 'Số 165, Đường Ung Văn Khiêm, P. Đông Xuyên, TP. Long Xuyên, An Giang');
-  const rawStorePhone = envGet('APP_STORE_PHONE', '0296 3841 322');
-  const storeName = rawStoreName === 'KGC POS LAB' ? 'AG POS LAB' : rawStoreName;
-  const storeAddr = /Rạch Giá/i.test(rawStoreAddr)
-    ? 'Số 165, Đường Ung Văn Khiêm, P. Đông Xuyên, TP. Long Xuyên, An Giang'
-    : rawStoreAddr;
-  const storePhone = rawStorePhone === '0297 3862 586' ? '0296 3841 322' : rawStorePhone;
-
-  return {
-    user,
-    lang,
-    t: (key: string, params?: Record<string, string | number>) => t(lang, key, params),
-    e,
-    num,
-    money,
-    formatDateTime,
-    url,
-    asset,
-    icon,
-    qrSvg,
-    envGet,
-    roleLabel: (r: string) => roleLabel(lang, r),
-    tableStatusLabel: (s: string) => tableStatusLabel(lang, s),
-    paymentLabel: (p: string) => paymentLabel(lang, p),
-    statusLabel: (s: string) => statusLabel(lang, s),
-    csrfToken: csrf,
-    csrfField: `<input type="hidden" name="_token" value="${e(csrf)}">`,
-    flashes: () => consumeFlashes(req),
-    old: (key: string, def = '') => oldVals[key] ?? def,
-    can: (perm: string) => hasPermission(user, perm),
-    isRole: (...roles: string[]) => Boolean(user && (user.role === 'admin' || roles.includes(user.role))),
-    navActive: (...prefixes: string[]) => {
-      const p = req.path || '/';
-      return prefixes.some((pre) => p === pre || p.startsWith(pre.replace(/\/$/, '') + '/'));
-    },
-    pendingCount,
-    storeName,
-    storeAddr,
-    storePhone,
-    taxId: envGet('APP_STORE_TAXID', '0312345678'),
-    todayIso: dateStr(),
-    monthStartIso: `${dateStr().slice(0, 7)}-01`,
-  };
-}
-
-export function renderLayout(
-  req: Request,
-  res: Response,
-  viewName: string,
-  data: Record<string, unknown> = {},
-  layoutName = 'layouts/app'
-): void {
-  const locals = { ...buildViewLocals(req), ...data };
-  res.app.render(viewName, locals, (err, html) => {
-    if (err) {
-      res.status(500).send(`View error (${viewName}): ${err.message}`);
-      return;
-    }
-    res.render(layoutName, { ...locals, content: html });
-  });
-}
-
-export function renderStandalone(
-  req: Request,
-  res: Response,
-  viewName: string,
-  data: Record<string, unknown> = {}
-): void {
-  const locals = { ...buildViewLocals(req), ...data };
-  res.render(viewName, locals);
-}
-
 export function createRouter(): Router {
   const router = Router();
+
+  const safeOrderBack = (saleId: number): string =>
+    store.sales.some((s) => s.sale_id === saleId) ? `/order/${saleId}` : '/tables';
 
   // Root
   router.get('/', (req, res) => {
@@ -155,8 +71,23 @@ export function createRouter(): Router {
   router.get('/lang/:lang', (req, res) => {
     const langParam = req.params.lang === 'en' ? 'en' : 'vi';
     req.session.lang = langParam;
-    const back = req.get('referer') || '/dashboard';
-    res.redirect(back);
+    let target = '/dashboard';
+    const back = req.get('referer');
+    if (back) {
+      try {
+        const ref = new URL(back);
+        if (ref.host === req.get('host')) {
+          target = ref.pathname + ref.search + ref.hash;
+          const base = basePath();
+          if (base && (target === base || target.startsWith(base + '/') || target.startsWith(base + '?'))) {
+            target = target.slice(base.length) || '/';
+          }
+        }
+      } catch {
+        target = '/dashboard';
+      }
+    }
+    res.redirect(target.startsWith('/') && !target.startsWith('//') ? target : '/dashboard');
   });
 
   // Auth
@@ -182,21 +113,36 @@ export function createRouter(): Router {
       return;
     }
     delete req.session.old;
-    if (req.body.remember) {
-      req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000;
-    } else {
-      req.session.cookie.maxAge = 12 * 60 * 60 * 1000;
-    }
-    addFlash(req, 'success', t(lang, 'auth.welcome', { name: result.user.full_name }));
-    res.redirect('/dashboard');
+    const prevLang = req.session.lang;
+    const remember = Boolean(req.body.remember);
+    const welcome = t(lang, 'auth.welcome', { name: result.user.full_name });
+    // Regenerate session id on login to prevent session fixation
+    req.session.regenerate((err) => {
+      if (err) {
+        console.error('[POS EDU] Session regenerate failed:', err);
+        res.redirect('/login');
+        return;
+      }
+      req.session.uid = result.user.user_id;
+      if (prevLang) req.session.lang = prevLang;
+      req.session.cookie.maxAge = remember ? 30 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
+      addFlash(req, 'success', welcome);
+      res.redirect('/dashboard');
+    });
   });
 
   router.post('/logout', (req, res) => {
     if (!verifyCsrf(req, res)) return;
     const lang = getLang(req);
-    delete req.session.uid;
-    addFlash(req, 'success', t(lang, 'auth.logged_out'));
-    res.redirect('/login');
+    const msg = t(lang, 'auth.logged_out');
+    req.session.regenerate((err) => {
+      if (err) console.error('[POS EDU] Session regenerate failed:', err);
+      if (req.session) {
+        req.session.lang = lang;
+        addFlash(req, 'success', msg);
+      }
+      res.redirect('/login');
+    });
   });
 
   // Dashboard
@@ -359,6 +305,12 @@ export function createRouter(): Router {
   router.post('/tables/:id/open', requirePerm('order.create'), (req, res) => {
     if (!verifyCsrf(req, res)) return;
     const tableId = Number(req.params.id);
+    const table = store.diningTables.find((t) => t.table_id === tableId);
+    if (!table) {
+      addFlash(req, 'error', 'Không tìm thấy bàn.');
+      res.redirect('/tables');
+      return;
+    }
     const existing = openOrderForTable(tableId);
     if (existing) {
       res.redirect(`/order/${existing.sale_id}`);
@@ -368,7 +320,7 @@ export function createRouter(): Router {
     const customerId = Number(req.body.customer_id ?? 0) || null;
     const user = currentUser(req)!;
     const saleId = createSale(tableId, user.user_id, guests, customerId);
-    addFlash(req, 'success', `Đã mở hóa đơn cho bàn ${String(req.body.table_code ?? '')}`);
+    addFlash(req, 'success', `Đã mở hóa đơn cho bàn ${table.table_code}`);
     res.redirect(`/order/${saleId}`);
   });
 
@@ -521,6 +473,12 @@ export function createRouter(): Router {
   router.post('/order/:id/items/:itemId/qty', requirePerm('order.create'), (req, res) => {
     if (!verifyCsrf(req, res)) return;
     const saleId = Number(req.params.id);
+    const sale = findSale(saleId);
+    if (!sale || sale.status !== 'open') {
+      addFlash(req, 'error', 'Hóa đơn đã đóng, không thể sửa món.');
+      res.redirect(sale ? `/order/${saleId}` : '/tables');
+      return;
+    }
     const saleItemId = Number(req.params.itemId);
     const delta = Number(req.body.delta ?? 0) || 0;
     const si = store.saleItems.find((x) => x.sale_item_id === saleItemId && x.sale_id === saleId);
@@ -533,6 +491,12 @@ export function createRouter(): Router {
   router.post('/order/:id/items/:itemId/remove', requirePerm('order.create'), (req, res) => {
     if (!verifyCsrf(req, res)) return;
     const saleId = Number(req.params.id);
+    const sale = findSale(saleId);
+    if (!sale || sale.status !== 'open') {
+      addFlash(req, 'error', 'Hóa đơn đã đóng, không thể xoá món.');
+      res.redirect(sale ? `/order/${saleId}` : '/tables');
+      return;
+    }
     const saleItemId = Number(req.params.itemId);
     removeItem(saleId, saleItemId);
     res.redirect(`/order/${saleId}`);
@@ -541,6 +505,12 @@ export function createRouter(): Router {
   router.post('/order/:id/send', requirePerm('order.create'), (req, res) => {
     if (!verifyCsrf(req, res)) return;
     const saleId = Number(req.params.id);
+    const sale = findSale(saleId);
+    if (!sale || sale.status !== 'open') {
+      addFlash(req, 'error', 'Hóa đơn đã đóng, không thể gửi bếp.');
+      res.redirect(sale ? `/order/${saleId}` : '/tables');
+      return;
+    }
     const items = getSaleItems(saleId);
     if (items.length === 0) {
       addFlash(req, 'error', 'Chưa có món để gửi bếp.');
@@ -571,7 +541,12 @@ export function createRouter(): Router {
     const pct = Number(req.body.discount_pct ?? 0) || 0;
     const customerId = Number(req.body.customer_id ?? 0) || 0;
     const sale = store.sales.find((s) => s.sale_id === saleId);
-    if (sale && customerId > 0) {
+    if (!sale || sale.status !== 'open') {
+      addFlash(req, 'error', 'Hóa đơn đã đóng, không thể đổi chiết khấu/khách hàng.');
+      res.redirect(safeOrderBack(saleId));
+      return;
+    }
+    if (customerId > 0 && store.customers.some((c) => c.customer_id === customerId)) {
       sale.customer_id = customerId;
     }
     setDiscount(saleId, pct);
@@ -583,21 +558,31 @@ export function createRouter(): Router {
     if (!verifyCsrf(req, res)) return;
     const saleId = Number(req.params.id);
     const sale = store.sales.find((s) => s.sale_id === saleId);
-    if (sale) {
-      sale.sale_type = 'hold';
-      sale.status = 'open';
-      if (sale.table_id) {
-        const tbl = store.diningTables.find((t) => t.table_id === sale.table_id);
-        if (tbl) tbl.status = 'free';
-      }
-      addFlash(req, 'success', 'Đã tạm dừng hóa đơn và chuyển vào danh sách Bill treo.');
+    if (!sale || sale.status !== 'open') {
+      addFlash(req, 'error', 'Hóa đơn đã đóng, không thể treo.');
+      res.redirect(safeOrderBack(saleId));
+      return;
     }
+    sale.sale_type = 'hold';
+    sale.status = 'open';
+    if (sale.table_id) {
+      const tbl = store.diningTables.find((t) => t.table_id === sale.table_id);
+      if (tbl) tbl.status = 'free';
+      sale.table_id = null;
+    }
+    addFlash(req, 'success', 'Đã tạm dừng hóa đơn và chuyển vào danh sách Bill treo.');
     res.redirect('/pending');
   });
 
   router.post('/order/:id/split', requirePerm('table.move'), (req, res) => {
     if (!verifyCsrf(req, res)) return;
     const saleId = Number(req.params.id);
+    const sale = findSale(saleId);
+    if (!sale || sale.status !== 'open') {
+      addFlash(req, 'error', 'Hóa đơn đã đóng, không thể tách món.');
+      res.redirect(safeOrderBack(saleId));
+      return;
+    }
     const move = toArray(req.body.items).map(Number).filter((n) => n > 0);
     if (move.length === 0) {
       addFlash(req, 'error', 'Chưa chọn món để tách.');
@@ -620,6 +605,11 @@ export function createRouter(): Router {
     const sale = findSale(saleId);
     if (!sale) {
       res.redirect('/tables');
+      return;
+    }
+    if (sale.status !== 'open') {
+      addFlash(req, 'warn', 'Hóa đơn không còn ở trạng thái mở.');
+      res.redirect(`/history/${saleId}`);
       return;
     }
     const items = getSaleItems(saleId);
@@ -690,8 +680,15 @@ export function createRouter(): Router {
     const amount = Number(req.body.deposit_amt ?? 0) || 0;
     const deliveryAt = String(req.body.delivery_at ?? '').trim();
     const to = String(req.body.delivery_to ?? '').trim();
-    const sale = store.sales.find((s) => s.sale_id === saleId);
-    if (sale && amount > 0) {
+    const sale = store.sales.find(
+      (s) => s.sale_id === saleId && s.status === 'open' && (s.sale_type === 'hold' || s.sale_type === 'delivery')
+    );
+    if (!sale) {
+      addFlash(req, 'error', 'Không tìm thấy đơn đang treo/giao sau.');
+      res.redirect('/pending');
+      return;
+    }
+    if (amount > 0) {
       sale.deposit_amt += amount;
       sale.delivery_at = deliveryAt !== '' ? deliveryAt.replace('T', ' ') + ':00' : null;
       sale.delivery_to = to;
@@ -706,7 +703,12 @@ export function createRouter(): Router {
     if (!verifyCsrf(req, res)) return;
     const saleId = Number(req.params.id);
     const sale = store.sales.find((s) => s.sale_id === saleId && s.status === 'open');
-    if (sale) sale.sale_type = 'pos';
+    if (!sale) {
+      addFlash(req, 'error', 'Đơn không còn ở trạng thái mở.');
+      res.redirect('/pending');
+      return;
+    }
+    sale.sale_type = 'pos';
     addFlash(req, 'success', 'Đã chuyển đơn sang quầy thu ngân để thanh toán.');
     res.redirect(`/order/${saleId}/pay`);
   });
@@ -813,11 +815,23 @@ export function createRouter(): Router {
   router.post('/history/:id/return', requirePerm('approve_void'), (req, res) => {
     if (!verifyCsrf(req, res)) return;
     const saleId = Number(req.params.id);
-    const rawQty = (req.body.return_qty ?? {}) as Record<string, unknown>;
+    const body = (req.body ?? {}) as Record<string, unknown>;
     const qtyMap: Record<number, number> = {};
-    for (const [k, v] of Object.entries(rawQty)) {
-      const n = Number(v);
-      if (n > 0) qtyMap[Number(k)] = n;
+    const addQty = (siId: number, raw: unknown): void => {
+      const n = Number(Array.isArray(raw) ? raw[0] : raw);
+      if (Number.isFinite(n) && n > 0 && siId > 0) qtyMap[siId] = n;
+    };
+    // Form gửi dạng return_qty_<sale_item_id> để tránh qs biến key số thành mảng.
+    for (const [k, v] of Object.entries(body)) {
+      const m = k.match(/^return_qty_(\d+)$/);
+      if (m) addQty(Number(m[1]), v);
+    }
+    // Tương thích ngược với dạng return_qty[<sale_item_id>].
+    const legacy = body.return_qty;
+    if (legacy && typeof legacy === 'object') {
+      for (const [k, v] of Object.entries(legacy as Record<string, unknown>)) {
+        if (Number.isFinite(Number(k))) addQty(Number(k), v);
+      }
     }
     if (Object.keys(qtyMap).length === 0) {
       addFlash(req, 'error', 'Chưa nhập số lượng trả cho món nào.');
@@ -826,7 +840,8 @@ export function createRouter(): Router {
     }
     const returnId = createReturn(saleId, qtyMap, currentUser(req)!.user_id);
     if (returnId) {
-      addFlash(req, 'success', 'Đã lập phiếu trả hàng, mã chứng từ R50062 đã sẵn sàng để in.');
+      const ret = store.sales.find((s) => s.sale_id === returnId);
+      addFlash(req, 'success', `Đã lập phiếu trả hàng ${ret?.bill_no ?? ''}, sẵn sàng để in.`);
       res.redirect(`/history/${returnId}/return-print`);
       return;
     }
@@ -1428,6 +1443,11 @@ export function createRouter(): Router {
     if (id > 0) {
       const u = store.users.find((x) => x.user_id === id);
       if (u) {
+        if (store.users.some((x) => x.username === username && x.user_id !== id)) {
+          addFlash(req, 'error', 'Tên đăng nhập đã tồn tại.');
+          res.redirect('/admin');
+          return;
+        }
         u.username = username;
         u.full_name = fullName;
         u.role = role;

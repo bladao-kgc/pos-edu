@@ -61,11 +61,12 @@ for (const [type, label] of groups) {
 </dialog>
 <script>
 (function () {
+  const BASE = <%- JSON.stringify(basePath) %>;
   const form = document.getElementById('form-deposit');
   document.querySelectorAll('[data-open="dlg-deposit"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const data = JSON.parse(btn.dataset.fill || '{}');
-      form.action = '/pending/' + data.sale_id + '/deposit';
+      form.action = BASE + '/pending/' + data.sale_id + '/deposit';
     });
   });
 })();

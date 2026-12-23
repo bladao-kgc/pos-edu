@@ -37,7 +37,13 @@ export function datePart(dt: string | null | undefined): string {
 
 export function expectedCashForShift(shiftId: number): number {
   return store.sales
-    .filter((s) => s.shift_id === shiftId && s.status === 'paid' && s.payment_type === 'cash' && s.sale_type === 'pos')
+    .filter(
+      (s) =>
+        s.shift_id === shiftId &&
+        s.payment_type === 'cash' &&
+        s.sale_type === 'pos' &&
+        (s.status === 'paid' || s.status === 'returned')
+    )
     .reduce((acc, s) => acc + s.total_amount + s.deposit_amt, 0);
 }
 
